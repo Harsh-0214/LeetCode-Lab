@@ -4,8 +4,8 @@ import { snapEqual } from "@/lib/trace-types";
 // Draws one Python value. `prev` is the same variable one step earlier,
 // so anything that changed can be highlighted.
 
-const base = "inline-flex min-h-8 min-w-8 items-center justify-center border px-2 font-mono text-[13px]";
-const calm = "border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-900";
+const base = "inline-flex min-h-8 min-w-8 items-center justify-center rounded-md border px-2 font-mono text-[13px]";
+const calm = "border-line bg-panel2";
 const hot = "border-mark bg-markbg text-ink font-semibold";
 
 type Simple = Extract<Snap, { t: "p" | "s" | "o" }>;

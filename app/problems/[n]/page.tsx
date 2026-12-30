@@ -11,7 +11,7 @@ export function generateStaticParams() {
   return allProblems.map((p) => ({ n: String(p.number) }));
 }
 
-const diffColor = { Easy: "text-ok", Medium: "text-[#b7791f] dark:text-mark", Hard: "text-bad" } as const;
+const diffColor = { Easy: "text-ok", Medium: "text-mark", Hard: "text-bad" } as const;
 
 export default async function ProblemPage({ params }: { params: Promise<{ n: string }> }) {
   const { n } = await params;
@@ -35,9 +35,9 @@ export default async function ProblemPage({ params }: { params: Promise<{ n: str
         <Link href={`/chapters/${p.chapterId}`} className="text-sm text-muted hover:text-ink">
           ← {p.chapterName}
         </Link>
-        <h1 className="font-display text-2xl font-bold">{p.number}. {p.title}</h1>
+        <h1 className="font-display text-3xl font-extrabold">{p.number}. {p.title}</h1>
         <p className="text-sm">
-          <span className={`font-semibold ${diffColor[p.difficulty]}`}>{p.difficulty}</span>
+          <span className={`rounded-full bg-panel2 px-2.5 py-0.5 font-semibold ${diffColor[p.difficulty]}`}>{p.difficulty}</span>
           {p.premium && <span className="text-muted"> · LeetCode Premium</span>}
         </p>
       </div>
@@ -47,7 +47,7 @@ export default async function ProblemPage({ params }: { params: Promise<{ n: str
           {st.text.map((t) => (
             <p key={t} className="leading-relaxed">{t}</p>
           ))}
-          <div className="border border-line bg-panel2 p-3">
+          <div className="rounded-xl border border-line bg-panel2 p-4">
             <p className="mb-1 text-sm font-semibold">Example</p>
             <p className="font-mono text-[13px]"><span className="text-muted">Input: </span>{st.input}</p>
             <p className="font-mono text-[13px]"><span className="text-muted">Output: </span>{st.output}</p>

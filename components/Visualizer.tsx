@@ -101,7 +101,7 @@ export default function Visualizer({
             Edit code
           </button>
         </div>
-        <div ref={codeBox} className="relative max-h-72 overflow-auto border border-zinc-200 bg-white py-2 font-mono text-[13px]">
+        <div ref={codeBox} className="relative max-h-72 overflow-auto rounded-xl border border-zinc-200 bg-white py-2 font-mono text-[13px]">
           {lines.map((text, n) => {
             const active = n + 1 === step.line;
             return (
@@ -133,7 +133,7 @@ export default function Visualizer({
             return (
               <div
                 key={k}
-                className={`border p-3 ${top ? "border-blue bg-panel" : "border-line bg-panel2 opacity-70"}`}
+                className={`rounded-xl border p-3 ${top ? "border-blue bg-panel" : "border-line bg-panel2 opacity-70"}`}
               >
                 {frames.length > 1 && <div className="mb-2 font-mono text-xs text-zinc-500">{f.fn}()</div>}
                 {names.length === 0 && <div className="text-sm text-zinc-500">No variables yet.</div>}
@@ -240,7 +240,7 @@ function Btn({ children, label, onClick }: { children: React.ReactNode; label: s
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="min-w-9  border border-zinc-300 px-2 py-1 text-sm hover:bg-zinc-100"
+      className="min-w-9 rounded-md border border-line px-2 py-1 text-sm hover:bg-panel2"
     >
       {children}
     </button>

@@ -179,7 +179,7 @@ export default function Workspace({ number, title, description, hint, example, s
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`border-b-2 px-3 py-2 text-sm font-medium ${active ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink disabled:opacity-40"}`}
+      className={`border-b-2 px-3 py-2.5 text-sm font-semibold ${active ? "border-blue text-ink" : "border-transparent text-muted hover:text-ink disabled:opacity-40"}`}
     >
       {label}
     </button>
@@ -189,10 +189,10 @@ export default function Workspace({ number, title, description, hint, example, s
   return (
     <section
       aria-label={`Workspace for ${title}`}
-      className="grid min-h-[calc(100dvh-3.5rem)] gap-px border-t border-line bg-line lg:h-[calc(100dvh-3.5rem)] lg:grid-cols-2"
+      className="grid min-h-[calc(100dvh-3.5rem)] gap-2 p-2 lg:h-[calc(100dvh-3.5rem)] lg:grid-cols-2"
     >
       {/* Left: the problem */}
-      <div className="cell flex min-h-0 flex-col">
+      <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-panel">
         <div className="flex border-b border-line px-2">
           {tab(left === "description", "Description", () => setLeft("description"))}
           {tab(left === "hint", "Hint", () => setLeft("hint"))}
@@ -210,7 +210,7 @@ export default function Workspace({ number, title, description, hint, example, s
       </div>
 
       {/* Right: editor, results, visualizer */}
-      <div className="cell flex min-h-0 flex-col">
+      <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-panel">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-2">
           <div className="flex">
             {tab(mode === "write", "Code", () => setMode("write"))}
@@ -225,7 +225,7 @@ export default function Workspace({ number, title, description, hint, example, s
             <button
               onClick={run}
               disabled={running || python !== "ready"}
-              className="border border-ink bg-mark px-3 py-1.5 text-sm font-semibold text-[#14213d] hover:brightness-95 disabled:opacity-50"
+              className="rounded-lg bg-blue px-3.5 py-1.5 text-sm font-semibold text-[#0c0d12] hover:brightness-110 disabled:opacity-50"
             >
               {running ? "Running…" : "Run and visualize"}
             </button>
@@ -233,7 +233,7 @@ export default function Workspace({ number, title, description, hint, example, s
               onClick={saveToGitHub}
               disabled={!signedIn || save.state === "saving"}
               title={signedIn ? "Commit this file to your GitHub repo" : "Sign in with GitHub first"}
-              className="border border-ink px-3 py-1.5 text-sm font-semibold hover:bg-panel2 disabled:opacity-50"
+              className="rounded-lg border border-line px-3.5 py-1.5 text-sm font-semibold hover:bg-panel2 disabled:opacity-50"
             >
               {save.state === "saving" ? "Saving…" : "Save to GitHub"}
             </button>
@@ -266,7 +266,7 @@ export default function Workspace({ number, title, description, hint, example, s
                   <div
                     ref={gutter}
                     aria-hidden
-                    className="w-11 shrink-0 select-none overflow-hidden border-r border-line bg-panel2 py-3 pr-2 text-right text-muted"
+                    className="w-11 shrink-0 select-none overflow-hidden border-r border-line bg-[#10121a] py-3 pr-2 text-right text-muted"
                   >
                     {Array.from({ length: Math.max(lineCount, 14) }, (_, k) => (
                       <div key={k}>{k + 1}</div>
@@ -290,7 +290,7 @@ export default function Workspace({ number, title, description, hint, example, s
                     spellCheck={false}
                     wrap="off"
                     rows={Math.max(lineCount, 14)}
-                    className="min-w-0 flex-1 resize-none overflow-auto whitespace-pre bg-transparent py-3 pl-3 pr-3 outline-none"
+                    className="min-w-0 flex-1 resize-none overflow-auto whitespace-pre bg-[#10121a] py-3 pl-3 pr-3 outline-none"
                   />
                 </div>
               </label>
@@ -309,7 +309,7 @@ export default function Workspace({ number, title, description, hint, example, s
                           onChange={(e) => setArgText((prev) => prev.map((x, j) => (j === k ? e.target.value : x)))}
                           rows={2}
                           spellCheck={false}
-                          className="w-full border border-line bg-panel2 p-2 font-mono text-xs"
+                          className="w-full rounded-lg border border-line bg-panel2 p-2 font-mono text-xs"
                         />
                       </label>
                     ))}

@@ -1,35 +1,20 @@
 @import "tailwindcss";
 
-/* Light: graph paper. Dark: blueprint. */
+/* One dark theme. Each chapter brings its own accent color (--hue). */
 :root {
-  --paper: #f4f7fb;
-  --panel: #ffffff;
-  --panel2: #eaf0f8;
-  --ink: #14213d;
-  --muted: #5b6b86;
-  --line: #cfdaea;
-  --grid: #dde6f2;
-  --blue: #2f5bea;
-  --mark: #ffd60a;
-  --markbg: #fff3a6;
-  --ok: #17803d;
-  --bad: #c2362b;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #0b1730;
-    --panel: #0f1f3d;
-    --panel2: #142750;
-    --ink: #e8eef9;
-    --muted: #93a6c8;
-    --line: #223a66;
-    --grid: #14264a;
-    --blue: #7c9bff;
-    --mark: #ffd60a;
-    --markbg: #4a4310;
-    --ok: #4ade80;
-    --bad: #ff8a80;
-  }
+  color-scheme: dark;
+  --paper: #0c0d12;
+  --panel: #14161d;
+  --panel2: #1b1e28;
+  --ink: #eceef4;
+  --muted: #8d93a7;
+  --line: #272b38;
+  --grid: #272b38;
+  --blue: #9d8cff;
+  --mark: #ffd43b;
+  --markbg: rgba(255, 212, 59, 0.16);
+  --ok: #5eead4;
+  --bad: #ff7a85;
 }
 
 @theme inline {
@@ -67,10 +52,8 @@
 
 body {
   background-color: var(--paper);
-  background-image:
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 28px 28px;
+  background-image: radial-gradient(60rem 28rem at 50% -8rem, rgba(157, 140, 255, 0.16), transparent 70%);
+  background-repeat: no-repeat;
   color: var(--ink);
   font-family: var(--font-sans);
 }
@@ -79,7 +62,6 @@ h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.015em; }
 
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
-/* Hard-edged tiles that share their borders, like cells in a lab notebook */
 .cell { background: var(--panel); }
 
 @media (prefers-reduced-motion: reduce) {

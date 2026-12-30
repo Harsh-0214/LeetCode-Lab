@@ -4,12 +4,12 @@ import { getSession } from "@/lib/session";
 export default async function Header() {
   const session = await getSession();
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-panel/95 backdrop-blur">
+    <header className="sticky top-0 z-20 border-b border-line bg-paper/80 backdrop-blur-md">
       <div className="flex h-14 items-center justify-between px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2.5 font-display text-lg font-bold tracking-tight">
           <span
             aria-hidden
-            className="grid size-7 grid-cols-2 grid-rows-2 gap-px border border-ink bg-ink [&>i]:bg-panel [&>i:nth-child(2)]:bg-mark"
+            className="grid size-7 grid-cols-2 grid-rows-2 gap-0.5 overflow-hidden rounded-lg [&>i]:bg-[#9d8cff] [&>i:nth-child(2)]:bg-[#ffd43b] [&>i:nth-child(3)]:bg-[#5eead4] [&>i:nth-child(4)]:bg-[#ff7a85]"
           >
             <i /><i /><i /><i />
           </span>
@@ -20,12 +20,12 @@ export default async function Header() {
           {session ? (
             <div className="flex items-center gap-2.5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {session.avatar && <img src={session.avatar} alt="" className="size-6 border border-line" />}
+              {session.avatar && <img src={session.avatar} alt="" className="size-6 rounded-full" />}
               <span className="hidden text-muted sm:inline">{session.login}</span>
               <a href="/api/auth/logout" className="text-muted underline-offset-2 hover:text-ink hover:underline">Sign out</a>
             </div>
           ) : (
-            <a href="/api/auth/login" className="border border-ink bg-ink px-3 py-1.5 font-medium text-paper hover:bg-blue hover:border-blue">
+            <a href="/api/auth/login" className="rounded-lg bg-blue px-3.5 py-1.5 font-semibold text-[#0c0d12] hover:brightness-110">
               Sign in with GitHub
             </a>
           )}
