@@ -1,0 +1,64 @@
+import raw from "@/data/guide.json";
+
+export type Difficulty = "Easy" | "Medium" | "Hard";
+
+export type Problem = {
+  number: number;
+  title: string;
+  difficulty: Difficulty;
+  hint: string;
+  premium: boolean;
+};
+
+export type Chapter = {
+  chapter: number;
+  id: string;
+  name: string;
+  core: boolean;
+  group: string;
+  analogy: string;
+  words: { term: string; meaning: string }[];
+  signals: string[];
+  idea: string;
+  templates: { title: string; code: string }[];
+  complexity: string[];
+  mistakes: string[];
+  newConcepts: { name: string; explanation: string; example: string }[];
+  programmingSkill: { title: string; lesson: string; tryThis: string } | null;
+  readyWhen: string[];
+  problems: Problem[];
+};
+
+export const chapters = (raw as { chapters: Chapter[] }).chapters;
+
+export type ProblemWithChapter = Problem & {
+  chapterId: string;
+  chapterName: string;
+  chapterNumber: number;
+};
+
+export const allProblems: ProblemWithChapter[] = chapters.flatMap((c) =>
+  c.problems.map((p) => ({
+    ...p,
+    chapterId: c.id,
+    chapterName: c.name,
+    chapterNumber: c.chapter,
+  })),
+);
+
+export const problemByNumber = new Map(allProblems.map((p) => [p.number, p]));
+
+export const chapterById = new Map(chapters.map((c) => [c.id, c]));
+
+export const slugify = (s: string) =>
+  s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/** Where a solution lives in the GitHub repo, e.g. 01-arrays-and-hashing/0001-two-sum.py */
+export function repoPath(p: ProblemWithChapter) {
+  const folder = `${String(p.chapterNumber).padStart(2, "0")}-${slugify(p.chapterName)}`;
+  const file = `${String(p.number).padStart(4, "0")}-${slugify(p.title)}.py`;
+  return `${folder}/${file}`;
+}
+
+export const leetcodeLink = (title: string) =>
+  `https://leetcode.com/problemset/?search=${encodeURIComponent(title)}`;

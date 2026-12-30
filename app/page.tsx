@@ -1,69 +1,69 @@
-import Image from "next/image";
+import Link from "next/link";
+import { chapters, allProblems } from "@/lib/guide";
+import { getSession } from "@/lib/session";
+import { listSolved, solutionsRepo } from "@/lib/github";
 
-export default function Home() {
+export default async function Home() {
+  const session = await getSession();
+  let solved = new Set<number>();
+  let progressError = false;
+  if (session) {
+    try {
+      solved = await listSolved(session.token, process.env.SOLUTIONS_OWNER || session.login, solutionsRepo());
+    } catch {
+      progressError = true;
+    }
+  }
+  const total = allProblems.length;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="flex flex-col gap-8">
+      <section className="flex flex-col gap-3">
+        <h1 className="text-3xl font-semibold tracking-tight">LeetCode Lab</h1>
+        <p className="max-w-2xl text-zinc-600 dark:text-zinc-400">
+          A textbook for the 14 patterns behind most interview questions. Read a chapter, solve the practice problems,
+          watch your code run line by line, then save it to GitHub.
+        </p>
+        {session ? (
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            {progressError
+              ? "Could not read your solutions repo. Check that SOLUTIONS_REPO exists and you signed in with access to it."
+              : `${solved.size} of ${total} problems saved in your repo.`}
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+        ) : (
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Sign in with GitHub (top right) to save solutions and track progress. Visualizing works without signing in.
+          </p>
+        )}
+      </section>
+
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {chapters.map((c) => {
+          const done = c.problems.filter((p) => solved.has(p.number)).length;
+          return (
+            <Link
+              key={c.id}
+              href={`/chapters/${c.id}`}
+              className="flex flex-col gap-2 rounded-lg border border-zinc-200 bg-white p-4 transition-colors hover:border-indigo-400 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-indigo-500"
+            >
+              <div className="flex items-center justify-between text-xs text-zinc-500">
+                <span>Chapter {c.chapter}</span>
+                {c.core && <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200">Core</span>}
+              </div>
+              <h2 className="font-medium">{c.name}</h2>
+              <p className="line-clamp-2 text-sm text-zinc-600 dark:text-zinc-400">{c.analogy}</p>
+              <div className="mt-auto flex items-center gap-2 pt-1">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+                  <div className="h-full bg-indigo-500" style={{ width: `${(done / c.problems.length) * 100}%` }} />
+                </div>
+                <span className="font-mono text-xs text-zinc-500">
+                  {done}/{c.problems.length}
+                </span>
+              </div>
+            </Link>
+          );
+        })}
+      </section>
     </div>
   );
 }

@@ -1,0 +1,2169 @@
+{
+  "chapters": [
+    {
+      "chapter": 1,
+      "id": "hash",
+      "name": "Arrays & Hashing",
+      "core": true,
+      "group": "Foundations",
+      "analogy": "A hash map is like a coat check. You hand over a ticket (the key) and instantly get your coat back (the value). Nobody walks along the whole rack searching for it.",
+      "words": [
+        {
+          "term": "Hash map / dictionary",
+          "meaning": "A container of pairs: key → value. Looking up a key is instant, no matter how many pairs it holds. In Python it is written {}."
+        },
+        {
+          "term": "Set",
+          "meaning": "A container of unique items. Asking “is this in here?” is instant. Also written {}, but with no pairs."
+        },
+        {
+          "term": "Index",
+          "meaning": "The position of an item in a list. Counting starts at 0, so the first item is index 0."
+        },
+        {
+          "term": "Prefix sum (running total)",
+          "meaning": "Add up numbers from the start as you go: for 2, 4, 1 the running totals are 2, 6, 7. The sum of any chunk is one running total minus an earlier one."
+        }
+      ],
+      "signals": [
+        "You keep asking “have I seen this before?”",
+        "Counting things, finding duplicates, grouping words that are anagrams",
+        "“How many chunks of the list add up to K?” (this is the running-total trick)"
+      ],
+      "idea": "The slow way to find something is to scan the whole list every time, which means a loop inside a loop. The fast way is to write down what you have already seen in a dictionary or set, so each check takes one step instead of a whole scan.",
+      "templates": [
+        {
+          "title": "Two Sum (LC 1): remember what you've seen",
+          "code": "# Define a function named two_sum. It receives a list of numbers (nums) and a goal (target).\ndef two_sum(nums, target):\n    # Make an empty dictionary. It will remember: number -> the position where we saw it.\n    seen = {}\n    # Walk through the list. i is the position (0, 1, 2...), x is the number at that position.\n    for i, x in enumerate(nums):\n        # The partner this number needs so that x + partner equals the target.\n        need = target - x\n        # Did we already see that partner earlier in the list?\n        if need in seen:\n            # Yes! Return the partner's position and the current position.\n            return [seen[need], i]\n        # No match yet, so remember this number and its position for later.\n        seen[x] = i\n    # If the loop ends with no match, return an empty list (the problem promises an answer, so this is rare).\n    return []"
+        },
+        {
+          "title": "Subarray Sum Equals K (LC 560): the running-total trick",
+          "code": "# Count how many chunks (consecutive numbers) of nums add up to k.\ndef subarray_sum(nums, k):\n    # Dictionary: running total -> how many times we have seen that total.\n    # We start with {0: 1}, which means: \"before reading any number, the total is 0, seen once\".\n    # Without this, chunks that start at the very first number would be missed.\n    seen = {0: 1}\n    # total is the running total so far. It starts at 0.\n    total = 0\n    # count is how many chunks we have found. It starts at 0.\n    count = 0\n    # Look at each number in order.\n    for x in nums:\n        # Add this number to the running total.\n        total += x\n        # A chunk ending here adds up to k if an EARLIER running total equals (total - k).\n        # .get(key, 0) gives how many times we saw that total, or 0 if never.\n        count += seen.get(total - k, 0)\n        # Record the current running total (add one to its tally, starting from 0 if new).\n        seen[total] = seen.get(total, 0) + 1\n    # Give back how many chunks we found.\n    return count"
+        }
+      ],
+      "complexity": [
+        "Time: O(n), one pass through the list",
+        "Memory: O(n), the dictionary may hold every number"
+      ],
+      "mistakes": [
+        "Check the dictionary BEFORE adding the current number, or a number can pair with itself.",
+        "Always start the running-total dictionary with {0: 1}. It stands for “nothing read yet, total is 0”.",
+        "Lists can't be dictionary keys. Use a tuple or a sorted string instead."
+      ],
+      "newConcepts": [
+        {
+          "name": "dict (hashmap)",
+          "explanation": "Stores pairs: key -> value. Reading, writing and checking a key are all instant.",
+          "example": "count = {}\ncount[\"a\"] = 1          # add a pair\nprint(count[\"a\"])       # read it: 1\nprint(\"b\" in count)     # is the key there? False"
+        },
+        {
+          "name": "dict.get(key, default)",
+          "explanation": "Reads a key but returns the default (instead of crashing) if the key is missing. This is how you count.",
+          "example": "count = {}\nfor ch in \"aab\":\n    count[ch] = count.get(ch, 0) + 1   # 0 if new, then add 1\n# count is {\"a\": 2, \"b\": 1}"
+        },
+        {
+          "name": "set",
+          "explanation": "A bag of unique items. Great for \"have I seen this?\". Make an empty one with set(), never {}.",
+          "example": "seen = set()\nseen.add(5)\nprint(5 in seen)    # True"
+        },
+        {
+          "name": "enumerate",
+          "explanation": "Loops over a list and gives you the index AND the value together.",
+          "example": "for i, n in enumerate([10, 20, 30]):\n    print(i, n)    # 0 10, then 1 20, then 2 30"
+        },
+        {
+          "name": "defaultdict",
+          "explanation": "A dict that makes a missing value for you, so you skip the \"is it there yet?\" check.",
+          "example": "from collections import defaultdict\ngroups = defaultdict(list)   # new keys start as []\ngroups[\"a\"].append(1)        # no setup needed"
+        },
+        {
+          "name": "Counter",
+          "explanation": "A ready-made letter/number counter. Counter(\"aab\") gives {\"a\": 2, \"b\": 1}.",
+          "example": "from collections import Counter\nprint(Counter(\"aab\"))   # Counter({'a': 2, 'b': 1})"
+        },
+        {
+          "name": "tuple as a dict key",
+          "explanation": "A list can't be a dict key, but a tuple (a list that can't change) can. Convert with tuple(...).",
+          "example": "key = tuple([1, 0, 2])     # (1, 0, 2)\nd = {key: \"ok\"}"
+        },
+        {
+          "name": "ord()",
+          "explanation": "Turns a letter into its number code, so letters can be list positions. ord(\"c\") - ord(\"a\") is 2.",
+          "example": "count = [0] * 26\ncount[ord(\"c\") - ord(\"a\")] += 1   # slot 2 is the tally for \"c\""
+        },
+        {
+          "name": "// and a 2D grid (Valid Sudoku)",
+          "explanation": "// divides and drops the decimal. board[row][col] reads a grid cell. (r // 3, c // 3) says which 3x3 box a cell is in.",
+          "example": "print(7 // 3)         # 2\nbox = (4 // 3, 7 // 3)   # (1, 2)"
+        },
+        {
+          "name": "running total (prefix sum)",
+          "explanation": "One variable you update as you walk the list, so you never re-add old numbers.",
+          "example": "total = 0\nfor n in [2, 4, 1]:\n    total += n      # 2, then 6, then 7"
+        }
+      ],
+      "programmingSkill": {
+        "title": "Pick the data structure before you write code",
+        "lesson": "Ask what question your code keeps asking. \"Have I seen this?\" is a set. \"How many?\" is a dict of counts. \"Which group?\" is a dict of lists. Choosing the container first makes the code almost write itself, in every language.",
+        "tryThis": "Before each problem, write one comment: \"I need to look up ___ by ___.\""
+      },
+      "readyWhen": [
+        "Count letters or numbers with a dict, and explain dict vs set in one sentence.",
+        "Explain why a list can't be a dict key and what to use instead.",
+        "Turn a nested loop into one pass by remembering what you've seen.",
+        "Use a running total to answer \"sum of a chunk\" questions."
+      ],
+      "problems": [
+        {
+          "number": 1,
+          "title": "Two Sum",
+          "difficulty": "Easy",
+          "hint": "For each number, check if its partner (target − number) was already seen. Keep seen numbers in a dictionary.",
+          "premium": false
+        },
+        {
+          "number": 217,
+          "title": "Contains Duplicate",
+          "difficulty": "Easy",
+          "hint": "Add numbers to a set one by one. If one is already in the set, you found a duplicate.",
+          "premium": false
+        },
+        {
+          "number": 242,
+          "title": "Valid Anagram",
+          "difficulty": "Easy",
+          "hint": "Anagrams use the same letters the same number of times. Count the letters in both words and compare.",
+          "premium": false
+        },
+        {
+          "number": 49,
+          "title": "Group Anagrams",
+          "difficulty": "Medium",
+          "hint": "Anagrams look identical once their letters are sorted. Use the sorted word as a dictionary key to group them.",
+          "premium": false
+        },
+        {
+          "number": 347,
+          "title": "Top K Frequent Elements",
+          "difficulty": "Medium",
+          "hint": "Count each number with Counter, then take the k with the biggest counts.",
+          "premium": false
+        },
+        {
+          "number": 238,
+          "title": "Product of Array Except Self",
+          "difficulty": "Medium",
+          "hint": "For each spot, multiply everything to its left by everything to its right. Do one pass each way.",
+          "premium": false
+        },
+        {
+          "number": 36,
+          "title": "Valid Sudoku",
+          "difficulty": "Medium",
+          "hint": "Keep a set for each row, column and 3×3 box. A repeated digit in any set means invalid.",
+          "premium": false
+        },
+        {
+          "number": 128,
+          "title": "Longest Consecutive Sequence",
+          "difficulty": "Medium",
+          "hint": "Put all numbers in a set. Only start counting a streak from a number whose predecessor (x − 1) is NOT in the set.",
+          "premium": false
+        },
+        {
+          "number": 560,
+          "title": "Subarray Sum Equals K",
+          "difficulty": "Medium",
+          "hint": "Use the running-total trick from the template above.",
+          "premium": false
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "id": "two",
+      "name": "Two Pointers",
+      "core": true,
+      "group": "Foundations",
+      "analogy": "Two people start at opposite ends of a hallway and walk toward each other. Each step they decide who moves, and together they cover the hallway in one trip instead of checking every pair.",
+      "words": [
+        {
+          "term": "Pointer",
+          "meaning": "Not a special Python thing here. It is just a variable holding a position (index), like left = 0."
+        },
+        {
+          "term": "Sorted",
+          "meaning": "Arranged from smallest to largest. Sorting first often makes a hard problem easy."
+        },
+        {
+          "term": "In place",
+          "meaning": "Changing the list you were given, without making a second big list."
+        }
+      ],
+      "signals": [
+        "The list is sorted and you need two (or three) numbers that add to something",
+        "Palindromes (reads the same both ways) or reversing",
+        "“Do this without extra memory”"
+      ],
+      "idea": "If a list is sorted, you know the smallest number is on the left and the biggest on the right. Put one pointer at each end. If your sum is too small, move the left pointer right to get a bigger number. If it is too big, move the right pointer left. Every move rules out a whole group of pairs, so you never check them all.",
+      "templates": [
+        {
+          "title": "Two Sum II (LC 167): sorted list, find a pair",
+          "code": "# Find two numbers in a SORTED list that add up to target. Return their positions.\ndef two_sum_sorted(nums, target):\n    # left starts at the first position.\n    left = 0\n    # right starts at the last position (len(nums) is the count, so minus 1 is the last index).\n    right = len(nums) - 1\n    # Keep going while the two pointers have not crossed.\n    while left < right:\n        # Add the two numbers the pointers are pointing at.\n        s = nums[left] + nums[right]\n        # Exactly the target? We are done, return both positions.\n        if s == target:\n            return [left, right]\n        # Sum too small? The list is sorted, so move left to the next (bigger) number.\n        elif s < target:\n            left += 1\n        # Sum too big? Move right to the previous (smaller) number.\n        else:\n            right -= 1\n    # The pointers met without finding a pair.\n    return []"
+        },
+        {
+          "title": "3Sum (LC 15): fix one number, two-pointer the rest",
+          "code": "# Find all unique triples in nums that add up to 0.\ndef three_sum(nums):\n    # Sort the list so the two-pointer trick works.\n    nums.sort()\n    # This will hold all the triples we find.\n    result = []\n    # Pick the first number of the triple. i is its position, a is its value.\n    for i, a in enumerate(nums):\n        # If it equals the previous number, skip it. \"continue\" jumps to the next loop round.\n        # (Otherwise we would report the same triple twice.)\n        if i > 0 and a == nums[i - 1]:\n            continue\n        # Two pointers over the part of the list AFTER i.\n        left = i + 1\n        right = len(nums) - 1\n        # Move them toward each other.\n        while left < right:\n            # Sum of the three chosen numbers.\n            total = a + nums[left] + nums[right]\n            # Too small: move left to a bigger number.\n            if total < 0:\n                left += 1\n            # Too big: move right to a smaller number.\n            elif total > 0:\n                right -= 1\n            # Exactly 0: we found a triple.\n            else:\n                # Save it.\n                result.append([a, nums[left], nums[right]])\n                # Move left forward to look for more triples.\n                left += 1\n                # Skip numbers equal to the one we just used (avoids duplicate triples).\n                while left < right and nums[left] == nums[left - 1]:\n                    left += 1\n    # Hand back all the triples.\n    return result"
+        }
+      ],
+      "complexity": [
+        "Time: O(n), the pointers only walk forward (O(n log n) if you must sort first)",
+        "Memory: O(1), just a few variables"
+      ],
+      "mistakes": [
+        "The trick only works on SORTED data. Sort first if needed, and mention that sorting costs O(n log n).",
+        "Skip repeated numbers so you don't report the same answer twice.",
+        "Be ready to explain WHY moving that pointer can't skip the best answer. Interviewers often ask."
+      ],
+      "newConcepts": [
+        {
+          "name": "two index variables",
+          "explanation": "left and right are just ints holding positions. Start at both ends and move them toward each other.",
+          "example": "l, r = 0, len(nums) - 1\nwhile l < r:\n    # look at nums[l] and nums[r], then move one of them\n    l += 1"
+        },
+        {
+          "name": "swap in one line",
+          "explanation": "Python can swap two values without a temporary variable.",
+          "example": "nums[l], nums[r] = nums[r], nums[l]"
+        },
+        {
+          "name": "string methods",
+          "explanation": "isalnum() says if a character is a letter or digit. lower() makes it lowercase. Both are needed for Valid Palindrome.",
+          "example": "\"A\".isalnum()   # True\n\",\".isalnum()    # False\n\"Ab\".lower()    # \"ab\""
+        },
+        {
+          "name": "sort()",
+          "explanation": "Puts a list in order, in place. Some problems (3Sum) need the list sorted first, even in the best solution.",
+          "example": "nums = [3, 1, 2]\nnums.sort()      # nums is now [1, 2, 3]"
+        },
+        {
+          "name": "skipping duplicates",
+          "explanation": "A small while loop that moves a pointer past repeated numbers so you don't count the same answer twice.",
+          "example": "while l < r and nums[l] == nums[l - 1]:\n    l += 1"
+        },
+        {
+          "name": "max() and min()",
+          "explanation": "Pick the bigger or smaller of two (or more) values. Used to track the tallest wall seen so far.",
+          "example": "left_max = max(left_max, height[l])"
+        }
+      ],
+      "programmingSkill": {
+        "title": "Name the invariant",
+        "lesson": "An invariant is a fact that stays true on every pass of a loop. In two pointers it is usually \"everything left of l and right of r is already handled\". Writing it down is how professionals avoid loop bugs.",
+        "tryThis": "Write the invariant as a comment above your while loop, then check each line keeps it true."
+      },
+      "readyWhen": [
+        "Set up l and r at both ends and move them inward without going out of range.",
+        "Explain why sorting makes two pointers work, and when it isn't allowed.",
+        "Skip duplicate numbers safely in 3Sum."
+      ],
+      "problems": [
+        {
+          "number": 125,
+          "title": "Valid Palindrome",
+          "difficulty": "Easy",
+          "hint": "Put one pointer at each end. Skip anything that isn't a letter or digit, and compare the two characters. Move inward.",
+          "premium": false
+        },
+        {
+          "number": 283,
+          "title": "Move Zeroes",
+          "difficulty": "Easy",
+          "hint": "Keep a 'write position'. Copy each non-zero number there, then fill the rest of the list with zeros.",
+          "premium": false
+        },
+        {
+          "number": 167,
+          "title": "Two Sum II – Input Array Is Sorted",
+          "difficulty": "Medium",
+          "hint": "Use the first template. Sum too small → move left. Sum too big → move right.",
+          "premium": false
+        },
+        {
+          "number": 15,
+          "title": "3Sum",
+          "difficulty": "Medium",
+          "hint": "Use the second template.",
+          "premium": false
+        },
+        {
+          "number": 11,
+          "title": "Container With Most Water",
+          "difficulty": "Medium",
+          "hint": "Pointers at both ends. Always move the pointer at the shorter wall, because moving the taller one can never help.",
+          "premium": false
+        },
+        {
+          "number": 42,
+          "title": "Trapping Rain Water",
+          "difficulty": "Hard",
+          "hint": "Water above a bar = (shorter of the tallest bar on its left and right) − its height. Two pointers track the tallest so far from each side.",
+          "premium": false
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "id": "window",
+      "name": "Sliding Window",
+      "core": true,
+      "group": "Foundations",
+      "analogy": "Imagine a camera frame sliding along a long photo strip. You stretch the frame's right edge to take in more, and pull its left edge in whenever the picture becomes invalid. You never start over.",
+      "words": [
+        {
+          "term": "Substring",
+          "meaning": "A chunk of consecutive characters inside a string. In “hello”, “ell” is a substring."
+        },
+        {
+          "term": "Subarray",
+          "meaning": "A chunk of consecutive numbers inside a list."
+        },
+        {
+          "term": "Window",
+          "meaning": "The chunk between your left and right pointers."
+        }
+      ],
+      "signals": [
+        "“Longest / shortest / biggest” chunk of consecutive items",
+        "“At most K” of something, or “contains all of these letters”",
+        "Looking at every chunk of a fixed size"
+      ],
+      "idea": "Instead of checking every possible chunk (slow), keep one chunk and adjust it. Move the right edge forward one step at a time to add an item. Whenever the chunk breaks the rule, move the left edge forward until it is valid again. Each item enters and leaves at most once, so the total work is one pass.",
+      "templates": [
+        {
+          "title": "Longest Substring Without Repeating Characters (LC 3)",
+          "code": "# Find the length of the longest chunk of s with no repeated letter.\ndef longest_unique(s):\n    # Dictionary: letter -> the last position where we saw it.\n    last = {}\n    # left is the window's left edge. It starts at the very beginning.\n    left = 0\n    # best is the longest valid window so far.\n    best = 0\n    # right is the window's right edge, moving one step at a time. ch is the letter there.\n    for right, ch in enumerate(s):\n        # If we saw this letter before AND that earlier copy is still inside the window...\n        if ch in last and last[ch] >= left:\n            # ...shrink the window: move the left edge to just after that earlier copy.\n            left = last[ch] + 1\n        # Remember where we just saw this letter.\n        last[ch] = right\n        # The window covers positions left..right, so its size is right - left + 1.\n        # Keep it if it is the biggest so far.\n        best = max(best, right - left + 1)\n    # Return the longest window we ever had.\n    return best"
+        },
+        {
+          "title": "Generic shape you can reuse",
+          "code": "# Pseudocode shape of almost every sliding window problem:\nleft = 0\n# Move the right edge across the data.\nfor right in range(len(data)):\n    # 1. Add data[right] to your window's bookkeeping (a count, a sum, a dictionary...).\n    # 2. While the window is broken, remove data[left] from the bookkeeping and do left += 1.\n    # 3. Now the window is valid, so check whether it beats your best answer.\n    pass  # \"pass\" means \"do nothing\"; it is a placeholder"
+        }
+      ],
+      "complexity": [
+        "Time: O(n), each item enters and leaves the window once",
+        "Memory: O(k), whatever you track inside the window"
+      ],
+      "mistakes": [
+        "With negative numbers, “shrink while the sum is too big” can break. Use the running-total trick instead.",
+        "Update your best answer at the right time: AFTER shrinking for “longest”, but while valid for “shortest”.",
+        "Mixing up the window size: it is right − left + 1 (the +1 matters)."
+      ],
+      "newConcepts": [
+        {
+          "name": "right pointer in a for loop, left pointer you move",
+          "explanation": "The loop variable is the window's right edge. A separate variable l is the left edge, and you only ever move it forward.",
+          "example": "l = 0\nfor r in range(len(s)):\n    # add s[r] to the window\n    while window_is_bad:\n        l += 1      # shrink from the left"
+        },
+        {
+          "name": "window size",
+          "explanation": "Length of the chunk between the pointers (both ends included) is r - l + 1.",
+          "example": "best = max(best, r - l + 1)"
+        },
+        {
+          "name": "slicing",
+          "explanation": "s[a:b] copies the part from position a up to (not including) b.",
+          "example": "\"hello\"[1:4]   # \"ell\""
+        },
+        {
+          "name": "set.remove()",
+          "explanation": "Takes one item out of a set. Used to drop the left letter when the window shrinks.",
+          "example": "window.remove(s[l])"
+        },
+        {
+          "name": "float(\"inf\")",
+          "explanation": "A number bigger than any other. Handy as a starting value when you are hunting for a minimum.",
+          "example": "best = float(\"inf\")\nbest = min(best, r - l + 1)"
+        },
+        {
+          "name": "deque",
+          "explanation": "A list that is fast to change at BOTH ends. popleft() removes the front, pop() removes the back. Needed for Sliding Window Maximum.",
+          "example": "from collections import deque\nq = deque()\nq.append(5)\nq.popleft()   # remove from the front"
+        },
+        {
+          "name": "negative index",
+          "explanation": "-1 means the last item, -2 the second to last.",
+          "example": "nums[-1]   # the last number"
+        }
+      ],
+      "programmingSkill": {
+        "title": "Hunt off-by-one bugs with tiny inputs",
+        "lesson": "Most bugs are off by one. The fix is not to stare at the code, it is to run a 0-item, 1-item and 2-item input by hand and write down l, r and the window at each step.",
+        "tryThis": "Trace your solution by hand on [\"a\"] and [\"a\", \"a\"] before you submit."
+      },
+      "readyWhen": [
+        "Explain in one sentence when you grow the window and when you shrink it.",
+        "Compute the window length as r - l + 1 without an off-by-one.",
+        "Keep a set or dict of what is inside the window and update it as it slides."
+      ],
+      "problems": [
+        {
+          "number": 121,
+          "title": "Best Time to Buy and Sell Stock",
+          "difficulty": "Easy",
+          "hint": "Walk through the prices. Remember the lowest price so far, and at each day check profit = today − lowest.",
+          "premium": false
+        },
+        {
+          "number": 3,
+          "title": "Longest Substring Without Repeating Characters",
+          "difficulty": "Medium",
+          "hint": "Use the first template.",
+          "premium": false
+        },
+        {
+          "number": 424,
+          "title": "Longest Repeating Character Replacement",
+          "difficulty": "Medium",
+          "hint": "A window is OK if (its length − count of its most common letter) ≤ k. That is how many letters you'd have to change.",
+          "premium": false
+        },
+        {
+          "number": 567,
+          "title": "Permutation in String",
+          "difficulty": "Medium",
+          "hint": "Slide a window the same length as the short word. Compare letter counts each step.",
+          "premium": false
+        },
+        {
+          "number": 76,
+          "title": "Minimum Window Substring",
+          "difficulty": "Hard",
+          "hint": "Grow right until the window has all needed letters. Then shrink left while it still does. Track the smallest window.",
+          "premium": false
+        },
+        {
+          "number": 239,
+          "title": "Sliding Window Maximum",
+          "difficulty": "Hard",
+          "hint": "Keep a deque (double-ended queue) of positions whose values are decreasing. The front is always the window's max.",
+          "premium": false
+        }
+      ]
+    },
+    {
+      "chapter": 4,
+      "id": "stack",
+      "name": "Stack & Monotonic Stack",
+      "core": false,
+      "group": "Foundations",
+      "analogy": "A stack is a pile of plates. You can only add or remove the plate on top. The last plate you put on is the first one you take off.",
+      "words": [
+        {
+          "term": "Stack",
+          "meaning": "A list where you only touch the end: append() puts something on top, pop() takes the top off."
+        },
+        {
+          "term": "Monotonic",
+          "meaning": "Always going one direction. A monotonic stack keeps its items in increasing (or decreasing) order."
+        },
+        {
+          "term": "LIFO",
+          "meaning": "“Last In, First Out”, how a stack behaves."
+        }
+      ],
+      "signals": [
+        "Matching brackets or nested things like ( [ { } ] )",
+        "“Next bigger (or smaller) item” for every item",
+        "Undo-style problems where the latest thing matters first"
+      ],
+      "idea": "A stack remembers “unfinished business”. For brackets, each opener waits on the pile until its closer shows up. For “next warmer day”, each day waits on the pile until a warmer day arrives and settles it.",
+      "templates": [
+        {
+          "title": "Valid Parentheses (LC 20)",
+          "code": "# Return True if every bracket in s is closed in the right order.\ndef is_valid(s):\n    # Which opening bracket belongs to each closing bracket.\n    pairs = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n    # An empty list that we use as a pile of plates.\n    stack = []\n    # Look at each character.\n    for ch in s:\n        # Is it a closing bracket? (is it one of the dictionary keys)\n        if ch in pairs:\n            # Take the top opener off the pile. If the pile is empty, use \"#\" so the check below fails.\n            top = stack.pop() if stack else \"#\"\n            # If the top opener is not the partner of this closer, the brackets don't match.\n            if top != pairs[ch]:\n                return False\n        else:\n            # It is an opening bracket, so put it on top of the pile.\n            stack.append(ch)\n    # Valid only if every opener got closed (the pile is empty).\n    return len(stack) == 0"
+        },
+        {
+          "title": "Daily Temperatures (LC 739): monotonic stack",
+          "code": "# For each day, how many days until a warmer day? (0 if never)\ndef daily_temperatures(temps):\n    # answer[i] is the number of days to wait after day i. Start with all zeros.\n    answer = [0] * len(temps)\n    # The stack holds positions of days that are still waiting for a warmer day.\n    stack = []\n    # i is the day number, t is that day's temperature.\n    for i, t in enumerate(temps):\n        # While there are waiting days AND today is warmer than the most recent waiting day...\n        # (stack[-1] means \"the last item\", i.e. the top of the pile)\n        while stack and temps[stack[-1]] < t:\n            # Take that waiting day off the pile.\n            j = stack.pop()\n            # It waited (i - j) days to reach today's warmer weather.\n            answer[j] = i - j\n        # Today is now waiting for ITS warmer day, so put it on the pile.\n        stack.append(i)\n    # Days still on the pile never found a warmer day, so they keep their 0.\n    return answer"
+        }
+      ],
+      "complexity": [
+        "Time: O(n), each item is pushed and popped at most once",
+        "Memory: O(n), the stack"
+      ],
+      "mistakes": [
+        "Store positions (indexes) on the stack, not values, when you need distances.",
+        "Check that the stack isn't empty before looking at its top (stack[-1] on an empty list crashes).",
+        "After the loop, items still on the stack sometimes need handling too (Largest Rectangle)."
+      ],
+      "newConcepts": [
+        {
+          "name": "list as a stack",
+          "explanation": "append() puts on top, pop() takes the top off, stack[-1] looks at the top without removing it. Check for empty with: if not stack.",
+          "example": "stack = []\nstack.append(\"(\")\ntop = stack[-1]     # peek\nstack.pop()         # remove\nprint(not stack)    # True when empty"
+        },
+        {
+          "name": "dict of pairs",
+          "explanation": "Match each closing bracket to its opening one with a small dict.",
+          "example": "pairs = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n# pairs[\")\"] is \"(\""
+        },
+        {
+          "name": "tuples on the stack",
+          "explanation": "Store two things per item, such as (value, smallest_so_far).",
+          "example": "stack.append((5, 3))\nvalue, smallest = stack[-1]"
+        },
+        {
+          "name": "storing indexes, not values",
+          "explanation": "Monotonic stack problems usually push the position i, so you can look up the value (and the distance) later.",
+          "example": "stack.append(i)\nprev = stack.pop()\ndays = i - prev"
+        },
+        {
+          "name": "int() division",
+          "explanation": "// rounds toward negative infinity, which is wrong for Evaluate Reverse Polish Notation. Use int(a / b) to chop toward zero.",
+          "example": "print(-7 // 2)       # -4\nprint(int(-7 / 2))   # -3"
+        },
+        {
+          "name": "zip and sorted(..., reverse=True)",
+          "explanation": "zip pairs up two lists. sorted(..., reverse=True) sorts biggest first. Both appear in Car Fleet.",
+          "example": "cars = sorted(zip(position, speed), reverse=True)"
+        }
+      ],
+      "programmingSkill": {
+        "title": "Recognise \"last in, first out\" in real software",
+        "lesson": "Undo buttons, the browser back button, nested brackets in a code editor and the function call stack are all stacks. Seeing the shape in everyday tools helps you spot it in problems.",
+        "tryThis": "Trace Valid Parentheses on \"([)]\" and write the stack after every character."
+      },
+      "readyWhen": [
+        "Use a list as a stack: append, pop, peek, and check empty.",
+        "Decide when to push an index instead of a value.",
+        "Explain what \"monotonic\" means and what you pop when a new item breaks the order."
+      ],
+      "problems": [
+        {
+          "number": 20,
+          "title": "Valid Parentheses",
+          "difficulty": "Easy",
+          "hint": "Use the first template.",
+          "premium": false
+        },
+        {
+          "number": 155,
+          "title": "Min Stack",
+          "difficulty": "Medium",
+          "hint": "Each time you push, also store the smallest value so far next to it, as a pair.",
+          "premium": false
+        },
+        {
+          "number": 150,
+          "title": "Evaluate Reverse Polish Notation",
+          "difficulty": "Medium",
+          "hint": "Push numbers. When you see an operator, pop two numbers, calculate, push the result. Careful with order for − and ÷.",
+          "premium": false
+        },
+        {
+          "number": 739,
+          "title": "Daily Temperatures",
+          "difficulty": "Medium",
+          "hint": "Use the second template.",
+          "premium": false
+        },
+        {
+          "number": 853,
+          "title": "Car Fleet",
+          "difficulty": "Medium",
+          "hint": "Sort cars by position, nearest the target first. Compute each arrival time. A slower car ahead blocks the ones behind it.",
+          "premium": false
+        },
+        {
+          "number": 84,
+          "title": "Largest Rectangle in Histogram",
+          "difficulty": "Hard",
+          "hint": "Keep a stack of bars in increasing height. When a shorter bar arrives, pop taller bars and compute the rectangle each could make.",
+          "premium": false
+        }
+      ]
+    },
+    {
+      "chapter": 5,
+      "id": "bs",
+      "name": "Binary Search",
+      "core": true,
+      "group": "Foundations",
+      "analogy": "It's the “guess my number from 1 to 100” game. If you always guess the middle and I say “higher” or “lower”, you find the number in about 7 guesses instead of 100.",
+      "words": [
+        {
+          "term": "Binary search",
+          "meaning": "Repeatedly cutting the search area in half by checking the middle."
+        },
+        {
+          "term": "mid",
+          "meaning": "The middle position: (left + right) // 2. The // means divide and round down."
+        },
+        {
+          "term": "Search on the answer",
+          "meaning": "Instead of searching a list, you search the range of possible answers (like speeds 1 to 100) and test each guess."
+        }
+      ],
+      "signals": [
+        "The list is sorted (or sorted then rotated)",
+        "“Find the smallest X that works” or “the biggest X that still works”",
+        "The problem says it must run in O(log n)"
+      ],
+      "idea": "Look at the middle. That one look tells you which half the answer is NOT in, so throw that half away. Repeat. Halving over and over shrinks even a million items down to 1 in about 20 steps.",
+      "templates": [
+        {
+          "title": "Binary Search (LC 704): the classic",
+          "code": "# Find target in a SORTED list. Return its position, or -1 if it is not there.\ndef binary_search(nums, target):\n    # The area we are still searching is nums[left] to nums[right]. At first, the whole list.\n    left = 0\n    right = len(nums) - 1\n    # Keep going while the area still contains at least one item.\n    while left <= right:\n        # Look at the middle position. // divides and rounds down.\n        mid = (left + right) // 2\n        # Found the target? Return its position.\n        if nums[mid] == target:\n            return mid\n        # The middle is too small, so the target must be to the RIGHT. Drop the left half.\n        elif nums[mid] < target:\n            left = mid + 1\n        # The middle is too big, so the target must be to the LEFT. Drop the right half.\n        else:\n            right = mid - 1\n    # The search area became empty, so the target isn't in the list.\n    return -1"
+        },
+        {
+          "title": "Koko Eating Bananas (LC 875): search on the answer",
+          "code": "# math.ceil rounds UP (7 / 2 = 3.5 becomes 4). We need to import it first.\nimport math\n\n# Find the slowest eating speed (bananas per hour) that finishes all piles within h hours.\ndef min_eating_speed(piles, h):\n    # The slowest possible speed is 1 banana per hour.\n    left = 1\n    # The fastest we'd ever need is the biggest pile (one pile per hour).\n    right = max(piles)\n    # Narrow the range until left and right meet.\n    while left < right:\n        # Try the middle speed.\n        mid = (left + right) // 2\n        # Hours needed at this speed: each pile takes ceil(pile / mid) hours. sum() adds them all.\n        hours = sum(math.ceil(p / mid) for p in piles)\n        # Fast enough? Then mid works, but a slower speed might work too. Keep mid, drop faster speeds.\n        if hours <= h:\n            right = mid\n        # Too slow? Then mid fails, so we need a faster speed.\n        else:\n            left = mid + 1\n    # left and right met: this is the slowest speed that works.\n    return left"
+        }
+      ],
+      "complexity": [
+        "Time: O(log n), the search area halves each step",
+        "Memory: O(1)"
+      ],
+      "mistakes": [
+        "Off-by-one mistakes are the #1 bug. Pick one template and stick with it.",
+        "The list must be sorted (or have a clear pattern like “rotated sorted”).",
+        "For “search on the answer”, you need a yes/no test that flips only once (too slow → fast enough)."
+      ],
+      "newConcepts": [
+        {
+          "name": "the middle",
+          "explanation": "mid = (l + r) // 2 picks the middle position. The // matters: it keeps mid a whole number.",
+          "example": "l, r = 0, len(nums) - 1\nmid = (l + r) // 2"
+        },
+        {
+          "name": "while l <= r",
+          "explanation": "Keep going while the search area still has at least one position. Move l or r past mid each time, so it always shrinks.",
+          "example": "while l <= r:\n    mid = (l + r) // 2\n    if nums[mid] == target:\n        return mid\n    elif nums[mid] < target:\n        l = mid + 1\n    else:\n        r = mid - 1"
+        },
+        {
+          "name": "row and column from one number",
+          "explanation": "// gives the row and % gives the column. Used to treat a grid like one long list.",
+          "example": "row, col = p // cols, p % cols"
+        },
+        {
+          "name": "math.ceil",
+          "explanation": "Rounds UP to the next whole number. Koko Eating Bananas uses it for hours.",
+          "example": "import math\nhours = math.ceil(7 / 3)   # 3"
+        },
+        {
+          "name": "searching the answer",
+          "explanation": "Your l and r can be the smallest and largest POSSIBLE answers (like speeds 1 to max), not list positions.",
+          "example": "l, r = 1, max(piles)"
+        },
+        {
+          "name": "class with __init__",
+          "explanation": "Design problems give you a class. __init__ sets up the starting data. self means \"this object\".",
+          "example": "class TimeMap:\n    def __init__(self):\n        self.store = {}   # key -> list of (time, value)"
+        }
+      ],
+      "programmingSkill": {
+        "title": "Say what your variables mean",
+        "lesson": "In binary search, l and r mean \"the answer is somewhere in [l, r]\". If you can state that in words and keep it true, the loop and the +1 / -1 mostly fall out. Vague variables cause most bugs.",
+        "tryThis": "Write a comment above your loop: \"the answer is always in [l, r]\"."
+      },
+      "readyWhen": [
+        "Write the l, r, mid loop from memory without an off-by-one.",
+        "Explain why l = mid + 1 and r = mid - 1 (and not just mid).",
+        "Turn \"find the smallest value that works\" into a yes/no test you can binary search."
+      ],
+      "problems": [
+        {
+          "number": 704,
+          "title": "Binary Search",
+          "difficulty": "Easy",
+          "hint": "Use the first template.",
+          "premium": false
+        },
+        {
+          "number": 74,
+          "title": "Search a 2D Matrix",
+          "difficulty": "Medium",
+          "hint": "Pretend the grid is one long sorted list. Position p becomes row p // columns, column p % columns.",
+          "premium": false
+        },
+        {
+          "number": 875,
+          "title": "Koko Eating Bananas",
+          "difficulty": "Medium",
+          "hint": "Use the second template.",
+          "premium": false
+        },
+        {
+          "number": 153,
+          "title": "Find Minimum in Rotated Sorted Array",
+          "difficulty": "Medium",
+          "hint": "Compare the middle to the right end. That tells you which half holds the 'break point' (the minimum).",
+          "premium": false
+        },
+        {
+          "number": 33,
+          "title": "Search in Rotated Sorted Array",
+          "difficulty": "Medium",
+          "hint": "One half is always properly sorted. Check whether the target falls inside that half, then pick a side.",
+          "premium": false
+        },
+        {
+          "number": 981,
+          "title": "Time Based Key-Value Store",
+          "difficulty": "Medium",
+          "hint": "For each key, keep a list of (time, value) pairs. Binary search for the latest time ≤ the one asked for.",
+          "premium": false
+        },
+        {
+          "number": 4,
+          "title": "Median of Two Sorted Arrays",
+          "difficulty": "Hard",
+          "hint": "Very hard. Binary search how many items to take from the smaller array. Save for later.",
+          "premium": false
+        }
+      ]
+    },
+    {
+      "chapter": 6,
+      "id": "ll",
+      "name": "Linked Lists",
+      "core": false,
+      "group": "Foundations",
+      "analogy": "A scavenger hunt. Each clue (node) holds a prize and tells you where the next clue is. You can't jump ahead; you can only follow the clues one at a time.",
+      "words": [
+        {
+          "term": "Node",
+          "meaning": "One link in the chain. It has a value (node.val) and a pointer to the next node (node.next)."
+        },
+        {
+          "term": "head",
+          "meaning": "The first node of the list."
+        },
+        {
+          "term": "None",
+          "meaning": "Python's “nothing”. The last node's .next is None, which means the list ends."
+        },
+        {
+          "term": "ListNode",
+          "meaning": "A tiny class LeetCode gives you for free: ListNode(val, next)."
+        }
+      ],
+      "signals": [
+        "The problem gives you a head and nodes with .next",
+        "Reverse a list, merge lists, find the middle, detect a loop",
+        "“Remove the n-th node from the end”"
+      ],
+      "idea": "You can't index into a linked list (no list[3]). Everything is done by changing .next pointers. The golden rule: SAVE the next node before you change a pointer, or you lose the rest of the list. For loops and middles, send two runners at different speeds.",
+      "templates": [
+        {
+          "title": "Reverse Linked List (LC 206)",
+          "code": "# Reverse the list and return the new first node.\ndef reverse_list(head):\n    # prev is the already-reversed part of the list. It starts empty (None).\n    prev = None\n    # head is the node we are working on. Stop when we run out of nodes (None).\n    while head:\n        # Save the next node first. Otherwise we'd lose the rest of the list.\n        nxt = head.next\n        # Flip this node's arrow so it points backwards, at the reversed part.\n        head.next = prev\n        # Move prev forward: it is now this node.\n        prev = head\n        # Move head forward to the node we saved.\n        head = nxt\n    # prev is now the first node of the fully reversed list.\n    return prev"
+        },
+        {
+          "title": "Linked List Cycle (LC 141): two runners",
+          "code": "# Return True if the list loops back on itself.\ndef has_cycle(head):\n    # Two runners both start at the beginning.\n    slow = head\n    fast = head\n    # Fast needs a node AND a next node to be able to take two steps.\n    while fast and fast.next:\n        # Slow takes 1 step.\n        slow = slow.next\n        # Fast takes 2 steps.\n        fast = fast.next.next\n        # If they ever stand on the same node, fast lapped slow, so there is a loop.\n        if slow is fast:\n            return True\n    # Fast reached the end (None), so the list does not loop.\n    return False"
+        },
+        {
+          "title": "Merge Two Sorted Lists (LC 21)",
+          "code": "# Merge two sorted linked lists into one sorted list.\ndef merge_two(a, b):\n    # A fake starting node. It saves us from special-casing the first real node.\n    dummy = ListNode()\n    # tail is the end of the list we are building.\n    tail = dummy\n    # While both lists still have nodes...\n    while a and b:\n        # Pick whichever front node is smaller.\n        if a.val <= b.val:\n            # Attach node a to our result.\n            tail.next = a\n            # Move a forward to its next node.\n            a = a.next\n        else:\n            # Attach node b to our result.\n            tail.next = b\n            # Move b forward to its next node.\n            b = b.next\n        # Move tail onto the node we just attached.\n        tail = tail.next\n    # One list ran out. Attach what is left of the other one.\n    # (a or b means: use a if it still has nodes, otherwise use b.)\n    tail.next = a or b\n    # Skip the fake node and return the real start.\n    return dummy.next"
+        }
+      ],
+      "complexity": [
+        "Time: O(n), one walk down the list",
+        "Memory: O(1), just a few pointer variables"
+      ],
+      "mistakes": [
+        "Overwriting .next before saving it, which loses the rest of the list.",
+        "Forgetting a dummy node when the first node might change (merging, removing).",
+        "Crashing on an empty list: check head is not None first."
+      ],
+      "newConcepts": [
+        {
+          "name": "ListNode",
+          "explanation": "A tiny class: .val is the number and .next points to the next node (or None at the end).",
+          "example": "node = ListNode(1)\nnode.next = ListNode(2)\nprint(node.next.val)   # 2"
+        },
+        {
+          "name": "walking a list",
+          "explanation": "Move a variable along the chain. Stop when it becomes None.",
+          "example": "cur = head\nwhile cur:\n    print(cur.val)\n    cur = cur.next"
+        },
+        {
+          "name": "the dummy node",
+          "explanation": "A fake first node in front of the real list. It removes the special case of changing the head.",
+          "example": "dummy = ListNode(0, head)\ncur = dummy\n# ...\nreturn dummy.next"
+        },
+        {
+          "name": "multiple assignment",
+          "explanation": "Python assigns all the right-hand values first, then all the left. Great for reversing links. Save .next BEFORE you change it.",
+          "example": "nxt = cur.next\ncur.next = prev\nprev, cur = cur, nxt"
+        },
+        {
+          "name": "slow and fast",
+          "explanation": "Two pointers on the chain: one moves 1 step, one moves 2. When fast reaches the end, slow is in the middle. If they ever meet, there's a loop.",
+          "example": "slow = fast = head\nwhile fast and fast.next:\n    slow = slow.next\n    fast = fast.next.next"
+        },
+        {
+          "name": "dict from old node to new node",
+          "explanation": "For copying: map each original node to its copy so you can wire pointers on a second pass.",
+          "example": "copy = {}\ncopy[old] = Node(old.val)"
+        }
+      ],
+      "programmingSkill": {
+        "title": "Draw before you code",
+        "lesson": "Pointer problems are easy on paper and nearly impossible in your head. Drawing boxes and arrows is a normal debugging tool for engineers at every level.",
+        "tryThis": "Draw 1 -> 2 -> 3 and redraw it after each line of your reverse function."
+      },
+      "readyWhen": [
+        "Draw a linked list on paper and trace a reversal by hand.",
+        "Explain why you save .next before changing it.",
+        "Use a dummy node and slow/fast pointers."
+      ],
+      "problems": [
+        {
+          "number": 206,
+          "title": "Reverse Linked List",
+          "difficulty": "Easy",
+          "hint": "Use the first template. Draw it on paper first.",
+          "premium": false
+        },
+        {
+          "number": 21,
+          "title": "Merge Two Sorted Lists",
+          "difficulty": "Easy",
+          "hint": "Use the third template.",
+          "premium": false
+        },
+        {
+          "number": 141,
+          "title": "Linked List Cycle",
+          "difficulty": "Easy",
+          "hint": "Use the second template.",
+          "premium": false
+        },
+        {
+          "number": 143,
+          "title": "Reorder List",
+          "difficulty": "Medium",
+          "hint": "Three steps: find the middle, reverse the second half, then weave the two halves together.",
+          "premium": false
+        },
+        {
+          "number": 19,
+          "title": "Remove Nth Node From End of List",
+          "difficulty": "Medium",
+          "hint": "Start two pointers n steps apart. When the front one reaches the end, the back one is at the node to remove. Use a dummy head.",
+          "premium": false
+        },
+        {
+          "number": 138,
+          "title": "Copy List with Random Pointer",
+          "difficulty": "Medium",
+          "hint": "Make a dictionary of old node → new copy. Fill in next and random pointers in a second pass.",
+          "premium": false
+        },
+        {
+          "number": 146,
+          "title": "LRU Cache",
+          "difficulty": "Medium",
+          "hint": "Dictionary for fast lookup, plus a doubly linked list to track what was used most recently.",
+          "premium": false
+        },
+        {
+          "number": 23,
+          "title": "Merge k Sorted Lists",
+          "difficulty": "Hard",
+          "hint": "Put each list's head in a min-heap. Pop the smallest, then push that node's next.",
+          "premium": false
+        }
+      ]
+    },
+    {
+      "chapter": 7,
+      "id": "tree",
+      "name": "Trees (DFS & BFS)",
+      "core": true,
+      "group": "Recursion & Graphs",
+      "analogy": "A family tree or company org chart. One person at the top, each person has up to two children. To answer a question about the whole tree, ask each child the same question about their own smaller tree.",
+      "words": [
+        {
+          "term": "Root",
+          "meaning": "The top node of the tree."
+        },
+        {
+          "term": "Leaf",
+          "meaning": "A node with no children."
+        },
+        {
+          "term": "Left / right child",
+          "meaning": "The nodes below a node: node.left and node.right."
+        },
+        {
+          "term": "Recursion",
+          "meaning": "A function that calls itself on a smaller piece of the problem."
+        },
+        {
+          "term": "Base case",
+          "meaning": "The simplest case where the recursion stops and answers directly (usually “the node is None”)."
+        },
+        {
+          "term": "DFS",
+          "meaning": "Depth-First Search: go all the way down one path before trying another. Done with recursion."
+        },
+        {
+          "term": "BFS",
+          "meaning": "Breadth-First Search: visit the tree one level at a time. Done with a queue."
+        },
+        {
+          "term": "BST",
+          "meaning": "Binary Search Tree: everything in a node's left side is smaller, and everything on its right side is bigger."
+        }
+      ],
+      "signals": [
+        "Anything with a binary tree (root, left, right)",
+        "Depth, height, paths, “is this valid?”, common ancestor",
+        "“Level by level” means BFS. Everything else is usually DFS."
+      ],
+      "idea": "Trust the recursion. Pretend the function already works for the left child and the right child, then ask: given those two answers, what is the answer for this node? Always write the base case first (what to return when the node is None).",
+      "templates": [
+        {
+          "title": "Maximum Depth (LC 104): the simplest recursion",
+          "code": "# How many levels deep is the tree?\ndef max_depth(root):\n    # Base case: no node here (empty tree) means depth 0. The recursion stops at this.\n    if root is None:\n        return 0\n    # Ask the same question of the left child's tree.\n    left_depth = max_depth(root.left)\n    # ...and of the right child's tree.\n    right_depth = max_depth(root.right)\n    # Our depth = 1 (this node) + whichever side is deeper.\n    return 1 + max(left_depth, right_depth)"
+        },
+        {
+          "title": "Validate BST (LC 98): pass limits downward",
+          "code": "# Is this tree a valid Binary Search Tree?\n# low and high are the limits every value in this subtree must stay between.\ndef is_valid_bst(root, low=float(\"-inf\"), high=float(\"inf\")):\n    # An empty tree is valid.\n    if root is None:\n        return True\n    # This node's value must be strictly between low and high. If not, it's invalid.\n    if not (low < root.val < high):\n        return False\n    # Left side: everything must be SMALLER than this node, so high becomes this node's value.\n    left_ok = is_valid_bst(root.left, low, root.val)\n    # Right side: everything must be BIGGER than this node, so low becomes this node's value.\n    right_ok = is_valid_bst(root.right, root.val, high)\n    # The tree is valid only if both sides are valid.\n    return left_ok and right_ok"
+        },
+        {
+          "title": "Level Order Traversal (LC 102): BFS with a queue",
+          "code": "# deque is a queue: add at the back, remove from the front. Like a line at a store.\nfrom collections import deque\n\n# Return the tree's values level by level, e.g. [[3], [9, 20], [15, 7]].\ndef level_order(root):\n    # The final answer: a list of levels.\n    result = []\n    # An empty tree has no levels.\n    if root is None:\n        return result\n    # Start the queue with just the root.\n    queue = deque([root])\n    # Keep going while someone is still waiting in line.\n    while queue:\n        # How many nodes are in the current level. Fixed now, before we add children.\n        level_size = len(queue)\n        # The values on this level.\n        level = []\n        # Handle exactly that many nodes. (_ is a throwaway loop variable we don't use.)\n        for _ in range(level_size):\n            # Take the node at the front of the line.\n            node = queue.popleft()\n            # Record its value.\n            level.append(node.val)\n            # If it has a left child, add it to the back of the line.\n            if node.left:\n                queue.append(node.left)\n            # Same for the right child.\n            if node.right:\n                queue.append(node.right)\n        # This level is finished, so save it.\n        result.append(level)\n    # Return all the levels.\n    return result"
+        }
+      ],
+      "complexity": [
+        "Time: O(n), you visit every node once",
+        "Memory: O(h) for DFS (h is the tree's height), O(w) for BFS (w is its widest level)"
+      ],
+      "mistakes": [
+        "Validate a BST using limits, not just by comparing a node with its parent.",
+        "Always handle “the node is None” first. Most tree crashes come from forgetting it.",
+        "For path problems, remember: what you RETURN upward can differ from what you track globally."
+      ],
+      "newConcepts": [
+        {
+          "name": "TreeNode",
+          "explanation": "Like ListNode, but with .left and .right instead of .next. A missing child is None.",
+          "example": "root = TreeNode(1)\nroot.left = TreeNode(2)"
+        },
+        {
+          "name": "recursion and the base case",
+          "explanation": "A function that calls itself on a smaller piece. Always start with the base case: \"if the node is None, return the simple answer\".",
+          "example": "def depth(node):\n    if not node:\n        return 0\n    return 1 + max(depth(node.left), depth(node.right))"
+        },
+        {
+          "name": "BFS with deque",
+          "explanation": "Process the tree one level at a time. len(q) at the start of a level tells you how many nodes are on that level.",
+          "example": "from collections import deque\nq = deque([root])\nwhile q:\n    for _ in range(len(q)):\n        node = q.popleft()"
+        },
+        {
+          "name": "a function inside a function",
+          "explanation": "Define a helper dfs(node) inside your method. It can read the outer variables.",
+          "example": "def solve(self, root):\n    def dfs(node):\n        ...\n    return dfs(root)"
+        },
+        {
+          "name": "nonlocal",
+          "explanation": "Lets the inner function CHANGE an outer variable (needed for a global best in Max Path Sum).",
+          "example": "best = 0\ndef dfs(node):\n    nonlocal best\n    best = max(best, 5)"
+        },
+        {
+          "name": "float(\"-inf\") and float(\"inf\")",
+          "explanation": "Used as open-ended bounds, like in Validate BST: every value must be above -inf and below inf at the start.",
+          "example": "dfs(root, float(\"-inf\"), float(\"inf\"))"
+        },
+        {
+          "name": "list slicing and .index",
+          "explanation": "Construct Tree from Preorder and Inorder splits lists into left and right parts.",
+          "example": "mid = inorder.index(root_val)\nleft_part = inorder[:mid]\nright_part = inorder[mid + 1:]"
+        }
+      ],
+      "programmingSkill": {
+        "title": "Trust the recursion",
+        "lesson": "Define in one sentence what your function returns for a whole subtree, then assume it already works for the children and just combine their answers. Thinking this way is the key to every recursive function.",
+        "tryThis": "Write what dfs(node) returns as a comment before writing the body."
+      },
+      "readyWhen": [
+        "Write a recursive function with a base case and trust it for the smaller trees.",
+        "Tell DFS and BFS apart and write each one.",
+        "Explain the difference between preorder, inorder and postorder."
+      ],
+      "problems": [
+        {
+          "number": 226,
+          "title": "Invert Binary Tree",
+          "difficulty": "Easy",
+          "hint": "Swap the left and right children at every node, recursively.",
+          "premium": false
+        },
+        {
+          "number": 104,
+          "title": "Maximum Depth of Binary Tree",
+          "difficulty": "Easy",
+          "hint": "Use the first template.",
+          "premium": false
+        },
+        {
+          "number": 102,
+          "title": "Binary Tree Level Order Traversal",
+          "difficulty": "Medium",
+          "hint": "Use the third template.",
+          "premium": false
+        },
+        {
+          "number": 98,
+          "title": "Validate Binary Search Tree",
+          "difficulty": "Medium",
+          "hint": "Use the second template.",
+          "premium": false
+        },
+        {
+          "number": 236,
+          "title": "Lowest Common Ancestor of a Binary Tree",
+          "difficulty": "Medium",
+          "hint": "Search both sides. If p is found on one side and q on the other, the current node is the answer.",
+          "premium": false
+        },
+        {
+          "number": 230,
+          "title": "Kth Smallest Element in a BST",
+          "difficulty": "Medium",
+          "hint": "Visiting a BST in left → node → right order gives sorted values. Stop at the k-th.",
+          "premium": false
+        },
+        {
+          "number": 105,
+          "title": "Construct Binary Tree from Preorder and Inorder Traversal",
+          "difficulty": "Medium",
+          "hint": "The first preorder item is the root. Find it in inorder: everything left of it is the left subtree.",
+          "premium": false
+        },
+        {
+          "number": 124,
+          "title": "Binary Tree Maximum Path Sum",
+          "difficulty": "Hard",
+          "hint": "At each node, return the best one-sided path. Separately update a global best using left + node + right.",
+          "premium": false
+        },
+        {
+          "number": 297,
+          "title": "Serialize and Deserialize Binary Tree",
+          "difficulty": "Hard",
+          "hint": "Turn the tree into a string with markers for empty spots (like “N”), then rebuild by reading it in the same order.",
+          "premium": false
+        }
+      ]
+    },
+    {
+      "chapter": 8,
+      "id": "heap",
+      "name": "Heap / Priority Queue",
+      "core": false,
+      "group": "Recursion & Graphs",
+      "analogy": "Hospital triage. People don't wait in arrival order; the most urgent patient is always seen next, no matter when they arrived.",
+      "words": [
+        {
+          "term": "Heap / priority queue",
+          "meaning": "A container that always gives you the smallest (or biggest) item instantly, and stays organized as you add and remove."
+        },
+        {
+          "term": "Min-heap",
+          "meaning": "The smallest item is on top. Python's heapq is a min-heap."
+        },
+        {
+          "term": "push / pop",
+          "meaning": "push adds an item. pop removes and returns the top item."
+        },
+        {
+          "term": "Top K",
+          "meaning": "The K biggest, smallest, or most frequent items."
+        }
+      ],
+      "signals": [
+        "“K largest / K smallest / K most frequent”",
+        "Merging several sorted lists",
+        "You keep needing “the current smallest” (or biggest) as new data arrives"
+      ],
+      "idea": "To keep the K biggest numbers, you don't have to sort everything. Keep a small heap of size K. Each time a new number arrives, add it, and if the heap has more than K items, throw out the smallest. What survives are the K biggest. It's cheaper than sorting everything.",
+      "templates": [
+        {
+          "title": "Kth Largest Element (LC 215)",
+          "code": "# heapq is Python's built-in toolkit for heaps.\nimport heapq\n\n# Return the k-th largest number in nums.\ndef kth_largest(nums, k):\n    # heap is a normal list that heapq keeps arranged so the SMALLEST item is always heap[0].\n    heap = []\n    # Look at each number.\n    for x in nums:\n        # Add x to the heap.\n        heapq.heappush(heap, x)\n        # If the heap now holds more than k numbers...\n        if len(heap) > k:\n            # ...remove the smallest one. Only the k biggest remain.\n            heapq.heappop(heap)\n    # The heap holds the k biggest numbers. The smallest of those (heap[0]) is the k-th largest.\n    return heap[0]"
+        },
+        {
+          "title": "Top K Frequent Elements (LC 347)",
+          "code": "# Counter counts how many times each item appears.\nfrom collections import Counter\n\n# Return the k numbers that appear most often.\ndef top_k_frequent(nums, k):\n    # Count each number, giving something like {1: 3, 2: 2, 3: 1}.\n    counts = Counter(nums)\n    # most_common(k) returns the k biggest (number, count) pairs.\n    # The list comprehension keeps just the number from each pair (_ ignores the count).\n    return [num for num, _ in counts.most_common(k)]"
+        }
+      ],
+      "complexity": [
+        "Time: O(n log k), each push or pop costs log k",
+        "Memory: O(k), the heap holds at most k items"
+      ],
+      "mistakes": [
+        "Python only has a MIN-heap. For a max-heap, push the NEGATIVE of each number and negate again when you pop.",
+        "To keep the K LARGEST, use a MIN-heap of size k (it throws out the smallest).",
+        "heapq compares tuples left to right. If the first values tie, the second values must be comparable too."
+      ],
+      "newConcepts": [
+        {
+          "name": "heapq",
+          "explanation": "Python's built-in heap. It is a MIN-heap, so the smallest item is always at heap[0].",
+          "example": "import heapq\nheap = []\nheapq.heappush(heap, 5)\nheapq.heappush(heap, 2)\nprint(heap[0])              # 2 (smallest)\nprint(heapq.heappop(heap))  # 2, removed"
+        },
+        {
+          "name": "make a heap from a list",
+          "explanation": "heapify rearranges an existing list into a heap in one step.",
+          "example": "nums = [5, 1, 3]\nheapq.heapify(nums)"
+        },
+        {
+          "name": "max-heap with negatives",
+          "explanation": "No built-in max-heap, so push negative numbers. The smallest negative is the biggest original.",
+          "example": "heapq.heappush(heap, -x)\nbiggest = -heapq.heappop(heap)"
+        },
+        {
+          "name": "tuples in a heap",
+          "explanation": "A heap compares the first item of a tuple first, then the second. Push (priority, item).",
+          "example": "heapq.heappush(heap, (dist, node))\ndist, node = heapq.heappop(heap)"
+        },
+        {
+          "name": "nlargest / nsmallest",
+          "explanation": "One-liners for \"top k\".",
+          "example": "heapq.nlargest(2, [4, 9, 1, 7])   # [9, 7]"
+        },
+        {
+          "name": "distance squared",
+          "explanation": "To compare distances you don't need the square root. Skip it and just compare x*x + y*y.",
+          "example": "d = x * x + y * y"
+        },
+        {
+          "name": "class with several methods",
+          "explanation": "Design Twitter and Find Median build a small class with __init__ and a few methods that share self data.",
+          "example": "class MedianFinder:\n    def __init__(self):\n        self.small = []   # max-heap\n        self.large = []   # min-heap"
+        }
+      ],
+      "programmingSkill": {
+        "title": "Know the cost of your choices",
+        "lesson": "Sorting everything costs O(n log n). A heap of size k costs O(n log k). Being able to say why one is cheaper is exactly the thing interviewers and real code reviews look for.",
+        "tryThis": "For each solution, write the time of the brute force and then of your better version."
+      },
+      "readyWhen": [
+        "Push and pop with heapq, and peek at heap[0].",
+        "Make a max-heap with negatives.",
+        "Say when a heap beats sorting (top k, streaming data)."
+      ],
+      "problems": [
+        {
+          "number": 703,
+          "title": "Kth Largest Element in a Stream",
+          "difficulty": "Easy",
+          "hint": "Keep a min-heap of size k. The top is always the k-th largest.",
+          "premium": false
+        },
+        {
+          "number": 1046,
+          "title": "Last Stone Weight",
+          "difficulty": "Easy",
+          "hint": "Use a max-heap (push negatives). Pop two, smash them, push the leftover back.",
+          "premium": false
+        },
+        {
+          "number": 973,
+          "title": "K Closest Points to Origin",
+          "difficulty": "Medium",
+          "hint": "Compute each point's distance squared. Keep the k smallest with a heap.",
+          "premium": false
+        },
+        {
+          "number": 215,
+          "title": "Kth Largest Element in an Array",
+          "difficulty": "Medium",
+          "hint": "Use the first template.",
+          "premium": false
+        },
+        {
+          "number": 621,
+          "title": "Task Scheduler",
+          "difficulty": "Medium",
+          "hint": "The most frequent task decides the schedule. Think about the idle gaps it forces.",
+          "premium": false
+        },
+        {
+          "number": 355,
+          "title": "Design Twitter",
+          "difficulty": "Medium",
+          "hint": "Store each user's tweets with timestamps. To build a feed, merge the followees' tweets with a heap.",
+          "premium": false
+        },
+        {
+          "number": 295,
+          "title": "Find Median from Data Stream",
+          "difficulty": "Hard",
+          "hint": "Use two heaps: a max-heap for the smaller half and a min-heap for the larger half. Keep them balanced.",
+          "premium": false
+        }
+      ]
+    },
+    {
+      "chapter": 9,
+      "id": "bt",
+      "name": "Backtracking",
+      "core": true,
+      "group": "Recursion & Graphs",
+      "analogy": "Exploring a maze. At each fork you pick a path. If it dead-ends, you walk back to the fork and try the other path. You try everything, but you abandon dead ends as soon as you see them.",
+      "words": [
+        {
+          "term": "Backtracking",
+          "meaning": "Try a choice, explore, then undo the choice and try the next one."
+        },
+        {
+          "term": "Path",
+          "meaning": "The choices you've made so far (the partial answer)."
+        },
+        {
+          "term": "Prune",
+          "meaning": "Stop exploring a branch early because it cannot possibly work."
+        },
+        {
+          "term": "Copy (path[:])",
+          "meaning": "Making a separate copy of a list. Without it, later changes would also change your saved answer."
+        }
+      ],
+      "signals": [
+        "“Find ALL subsets / combinations / permutations / arrangements”",
+        "Puzzles like Sudoku, N-Queens, word search",
+        "The input is small (about 20 items or fewer)"
+      ],
+      "idea": "Build the answer one decision at a time. At each step: CHOOSE something, EXPLORE what follows, then UN-CHOOSE it so you can try the next option. Draw the tree of decisions on paper first; the code is just walking that tree.",
+      "templates": [
+        {
+          "title": "Subsets (LC 78): include it or skip it",
+          "code": "# Return every possible subset of nums. For [1,2] that's [], [1], [2], [1,2].\ndef subsets(nums):\n    # result collects every finished subset.\n    result = []\n    # path is the subset we are building right now.\n    path = []\n    # dfs(i) means: decide about the item at position i, then move to the next item.\n    def dfs(i):\n        # If we've decided about every item, we have a complete subset.\n        if i == len(nums):\n            # Save a COPY of path (path[:]), because path keeps changing later.\n            result.append(path[:])\n            # Stop going deeper and go back.\n            return\n        # Choice 1: include nums[i] in the subset.\n        path.append(nums[i])\n        # Move on to decide about the next item.\n        dfs(i + 1)\n        # Undo choice 1 (take it back out) so we can try the other choice.\n        path.pop()\n        # Choice 2: skip nums[i], and move on to the next item.\n        dfs(i + 1)\n    # Start by deciding about the first item (position 0).\n    dfs(0)\n    # Return all the subsets.\n    return result"
+        },
+        {
+          "title": "Combination Sum (LC 39)",
+          "code": "# Find all combinations of candidates that add up to target. Each number may be reused.\ndef combination_sum(candidates, target):\n    # Finished combinations.\n    result = []\n    # The combination being built right now.\n    path = []\n    # i = which candidate we are allowed to use next. remain = how much we still need to add up.\n    def dfs(i, remain):\n        # We hit the target exactly: save a COPY of the combination.\n        if remain == 0:\n            result.append(path[:])\n            return\n        # Overshot the target, or ran out of candidates: dead end, so go back.\n        if remain < 0 or i == len(candidates):\n            return\n        # Choice 1: use candidates[i]. Stay on i, because we may use it again.\n        path.append(candidates[i])\n        dfs(i, remain - candidates[i])\n        # Undo that choice.\n        path.pop()\n        # Choice 2: never use candidates[i] again. Move to the next candidate.\n        dfs(i + 1, remain)\n    # Start at the first candidate, needing the full target.\n    dfs(0, target)\n    # Return all the combinations found.\n    return result"
+        }
+      ],
+      "complexity": [
+        "Time: exponential, O(2ⁿ) for subsets or O(n!) for permutations (that is expected)",
+        "Memory: O(n), the depth of the recursion"
+      ],
+      "mistakes": [
+        "Always save path[:] (a copy), never path itself.",
+        "Forgetting to undo the choice (the pop) is the most common bug.",
+        "To avoid duplicate answers with repeated numbers: sort first, then skip a number if it equals the previous one at the same step."
+      ],
+      "newConcepts": [
+        {
+          "name": "a helper that calls itself",
+          "explanation": "backtrack(i) is a function inside your method that tries each choice, calls itself for the next step, then undoes the choice.",
+          "example": "def backtrack(start):\n    for i in range(start, len(nums)):\n        path.append(nums[i])   # choose\n        backtrack(i + 1)       # explore\n        path.pop()             # undo"
+        },
+        {
+          "name": "copy before saving",
+          "explanation": "path[:] makes a separate copy. Without it, every saved answer changes when path changes later.",
+          "example": "res.append(path[:])   # NOT res.append(path)"
+        },
+        {
+          "name": "range with a start",
+          "explanation": "range(start, n) lets each level only look forward, so you don't repeat arrangements.",
+          "example": "for i in range(start, len(nums)):"
+        },
+        {
+          "name": "sets for \"already used\"",
+          "explanation": "Track used columns and diagonals in N-Queens with sets. r - c and r + c are the same for every cell on one diagonal.",
+          "example": "cols, diag1, diag2 = set(), set(), set()\nif c in cols or (r - c) in diag1 or (r + c) in diag2:\n    continue"
+        },
+        {
+          "name": "marking a grid cell",
+          "explanation": "In Word Search, temporarily overwrite the cell so you don't reuse it, then put the letter back.",
+          "example": "tmp = board[r][c]\nboard[r][c] = \"#\"\n# explore\nboard[r][c] = tmp"
+        },
+        {
+          "name": "four directions",
+          "explanation": "A list of (row change, column change) pairs. Loop over it instead of writing four copies of the code.",
+          "example": "for dr, dc in [(1, 0), (-1, 0), (0, 1), (0, -1)]:\n    nr, nc = r + dr, c + dc"
+        },
+        {
+          "name": "string slicing and reverse",
+          "explanation": "s[i:j] cuts a piece. s[::-1] is the string reversed, so word == word[::-1] checks for a palindrome.",
+          "example": "\"abba\" == \"abba\"[::-1]   # True"
+        }
+      ],
+      "programmingSkill": {
+        "title": "Make changes you can undo",
+        "lesson": "Change something, try it, then restore it. The same idea powers database transactions, undo, and git. Always pair every \"do\" with its \"undo\".",
+        "tryThis": "Print the path at each step while running Subsets on [1, 2, 3] and watch it grow and shrink."
+      },
+      "readyWhen": [
+        "Write the choose, explore, undo shape without looking.",
+        "Explain why you copy the path before saving it.",
+        "Describe the decision tree for Subsets on paper."
+      ],
+      "problems": [
+        {
+          "number": 78,
+          "title": "Subsets",
+          "difficulty": "Medium",
+          "hint": "Use the first template.",
+          "premium": false
+        },
+        {
+          "number": 46,
+          "title": "Permutations",
+          "difficulty": "Medium",
+          "hint": "At each step, pick any number not yet used. Track used numbers with a set or a list of True/False.",
+          "premium": false
+        },
+        {
+          "number": 39,
+          "title": "Combination Sum",
+          "difficulty": "Medium",
+          "hint": "Use the second template.",
+          "premium": false
+        },
+        {
+          "number": 90,
+          "title": "Subsets II",
+          "difficulty": "Medium",
+          "hint": "Same as Subsets, but sort first and skip a number that equals the previous one at the same level.",
+          "premium": false
+        },
+        {
+          "number": 17,
+          "title": "Letter Combinations of a Phone Number",
+          "difficulty": "Medium",
+          "hint": "One digit per level. Loop over that digit's letters and recurse.",
+          "premium": false
+        },
+        {
+          "number": 79,
+          "title": "Word Search",
+          "difficulty": "Medium",
+          "hint": "From each cell, try all 4 directions. Mark a cell visited while you explore it, then unmark it when you come back.",
+          "premium": false
+        },
+        {
+          "number": 131,
+          "title": "Palindrome Partitioning",
+          "difficulty": "Medium",
+          "hint": "Try every prefix that is a palindrome, then recurse on the rest of the string.",
+          "premium": false
+        },
+        {
+          "number": 51,
+          "title": "N-Queens",
+          "difficulty": "Hard",
+          "hint": "Place one queen per row. Use sets to track used columns and diagonals.",
+          "premium": false
+        }
+      ]
+    },
+    {
+      "chapter": 10,
+      "id": "graph",
+      "name": "Graphs (BFS, DFS, Topo, Union-Find)",
+      "core": true,
+      "group": "Recursion & Graphs",
+      "analogy": "A map of cities and roads. A grid of squares is also a map: each square is a city connected to its 4 neighbours. Questions are things like “how many separate regions?” or “shortest route?”.",
+      "words": [
+        {
+          "term": "Node (vertex)",
+          "meaning": "One point in the graph (a city, a grid square, a course)."
+        },
+        {
+          "term": "Edge",
+          "meaning": "A connection between two nodes (a road, a prerequisite)."
+        },
+        {
+          "term": "Neighbour",
+          "meaning": "A node directly connected to another."
+        },
+        {
+          "term": "Visited",
+          "meaning": "A marker so you never process the same node twice (or you'd loop forever)."
+        },
+        {
+          "term": "BFS",
+          "meaning": "Explore in ripples: all neighbours, then their neighbours. Finds the SHORTEST path in unweighted graphs."
+        },
+        {
+          "term": "DFS",
+          "meaning": "Go deep down one path, then back up and try another."
+        },
+        {
+          "term": "Topological sort",
+          "meaning": "Ordering tasks so each task comes after the ones it depends on."
+        },
+        {
+          "term": "Cycle",
+          "meaning": "A loop of dependencies (A needs B, B needs A). Then no valid order exists."
+        }
+      ],
+      "signals": [
+        "A grid of 0s and 1s, islands, flood fill",
+        "“Fewest steps” to reach something (BFS)",
+        "Course prerequisites, task ordering, dependency cycles",
+        "“Are these things connected?”"
+      ],
+      "idea": "Treat the problem as dots and lines. For a grid, every square is a dot, connected to up, down, left and right. Start somewhere, visit neighbours, and remember what's visited so you don't repeat. Pick BFS for shortest distance and DFS to explore a whole region.",
+      "templates": [
+        {
+          "title": "Number of Islands (LC 200): grid DFS",
+          "code": "# Count the separate islands of \"1\" (land) in a grid of \"1\" and \"0\" (water).\ndef num_islands(grid):\n    # How many rows and columns the grid has.\n    rows = len(grid)\n    cols = len(grid[0])\n    # The number of islands found so far.\n    count = 0\n    # Helper: \"sink\" the whole island that square (r, c) belongs to, by turning its land into water.\n    def sink(r, c):\n        # Stop if we walked off the edge of the grid.\n        if r < 0 or r >= rows or c < 0 or c >= cols:\n            return\n        # Stop if this square is water, or was already sunk.\n        if grid[r][c] != \"1\":\n            return\n        # Mark this square as visited by turning it into water.\n        grid[r][c] = \"0\"\n        # Visit the 4 neighbours: down, up, right, left.\n        sink(r + 1, c)\n        sink(r - 1, c)\n        sink(r, c + 1)\n        sink(r, c - 1)\n    # Check every square in the grid.\n    for r in range(rows):\n        for c in range(cols):\n            # Found land we haven't visited yet? That's a brand new island.\n            if grid[r][c] == \"1\":\n                # Count it.\n                count += 1\n                # Sink the whole island so we never count it again.\n                sink(r, c)\n    # Return the number of islands.\n    return count"
+        },
+        {
+          "title": "Course Schedule (LC 207): can all courses be finished?",
+          "code": "# n courses numbered 0..n-1. A pair [a, b] means: you must take b before a.\n# Return True if there is no loop of requirements (so every course can be taken).\ndef can_finish(n, prereqs):\n    # adj[b] = the list of courses that need course b first.\n    adj = [[] for _ in range(n)]\n    # indegree[a] = how many courses a is still waiting on. Starts at 0 for everyone.\n    indegree = [0] * n\n    # Go through every requirement pair.\n    for a, b in prereqs:\n        # Record that course a comes after course b.\n        adj[b].append(a)\n        # Course a now waits on one more course.\n        indegree[a] += 1\n    # Start with the courses that wait on nothing.\n    ready = [i for i in range(n) if indegree[i] == 0]\n    # How many courses we have managed to take.\n    done = 0\n    # While there is a course we can take...\n    while ready:\n        # Take one course.\n        course = ready.pop()\n        # Count it as taken.\n        done += 1\n        # Every course that needed it now waits on one fewer course.\n        for nxt in adj[course]:\n            indegree[nxt] -= 1\n            # If that course is no longer waiting on anything, it is ready too.\n            if indegree[nxt] == 0:\n                ready.append(nxt)\n    # If we took every course, there was no loop. Otherwise some courses wait on each other forever.\n    return done == n"
+        }
+      ],
+      "complexity": [
+        "Time: O(V + E), you visit each node (V) and each connection (E) once",
+        "Memory: O(V), the visited markers"
+      ],
+      "mistakes": [
+        "Mark a node visited when you ADD it to the queue (BFS), not when you take it out, or you'll add it many times.",
+        "Very deep recursion can crash Python on huge grids. Mention an iterative version in interviews.",
+        "For “spread from many starts at once” (Rotting Oranges), put ALL the starting nodes in the queue first."
+      ],
+      "newConcepts": [
+        {
+          "name": "adjacency list",
+          "explanation": "A dict that maps each node to a list of its neighbours. Build it from the edge list.",
+          "example": "from collections import defaultdict\ngraph = defaultdict(list)\nfor a, b in edges:\n    graph[a].append(b)\n    graph[b].append(a)   # skip this line for one-way edges"
+        },
+        {
+          "name": "visited set",
+          "explanation": "A set of nodes you've already handled. Check it first, so you never loop forever.",
+          "example": "visited = set()\nif node in visited:\n    return\nvisited.add(node)"
+        },
+        {
+          "name": "grid bounds check",
+          "explanation": "Before reading board[r][c], make sure r and c are inside the grid.",
+          "example": "if 0 <= r < rows and 0 <= c < cols:"
+        },
+        {
+          "name": "tuples in a set",
+          "explanation": "Save grid positions as (r, c) pairs so they can go in a set.",
+          "example": "visited.add((r, c))"
+        },
+        {
+          "name": "BFS with deque",
+          "explanation": "Queue of nodes. Pop from the front, push neighbours to the back. The number of rounds is the number of steps.",
+          "example": "q = deque([start])\nwhile q:\n    node = q.popleft()\n    for nei in graph[node]:\n        q.append(nei)"
+        },
+        {
+          "name": "states for cycle detection",
+          "explanation": "In Course Schedule, mark a node \"in progress\" while exploring it. If you reach an in-progress node again, there's a cycle.",
+          "example": "visiting = set()\nvisiting.add(node)\n# explore neighbours\nvisiting.remove(node)"
+        },
+        {
+          "name": "Union-Find",
+          "explanation": "Two small lists: parent, plus a find function that follows parents up to the root. union joins two groups.",
+          "example": "parent = list(range(n))\ndef find(x):\n    while parent[x] != x:\n        x = parent[x]\n    return x"
+        },
+        {
+          "name": "Dijkstra",
+          "explanation": "BFS but with a min-heap of (distance, node) tuples, so the closest node is always expanded next.",
+          "example": "heap = [(0, start)]\ndist, node = heapq.heappop(heap)"
+        }
+      ],
+      "programmingSkill": {
+        "title": "Model the problem first",
+        "lesson": "Before any code, decide what a node is and what an edge is (a grid cell, a course, a word). Good modelling is half of software design.",
+        "tryThis": "Start every graph solution with the comment: \"nodes are ___, edges are ___\"."
+      },
+      "readyWhen": [
+        "Build an adjacency list from an edge list.",
+        "Write BFS and DFS on a grid with bounds checks and a visited set.",
+        "Explain how you'd spot a cycle in Course Schedule."
+      ],
+      "problems": [
+        {
+          "number": 200,
+          "title": "Number of Islands",
+          "difficulty": "Medium",
+          "hint": "Use the first template.",
+          "premium": false
+        },
+        {
+          "number": 133,
+          "title": "Clone Graph",
+          "difficulty": "Medium",
+          "hint": "Walk the graph. Keep a dictionary of old node → its copy so you never copy a node twice.",
+          "premium": false
+        },
+        {
+          "number": 695,
+          "title": "Max Area of Island",
+          "difficulty": "Medium",
+          "hint": "Like Number of Islands, but have the DFS return the size of the island it sinks.",
+          "premium": false
+        },
+        {
+          "number": 994,
+          "title": "Rotting Oranges",
+          "difficulty": "Medium",
+          "hint": "Put all rotten oranges in a queue first, then spread rot in ripples (BFS). Count the ripples.",
+          "premium": false
+        },
+        {
+          "number": 207,
+          "title": "Course Schedule",
+          "difficulty": "Medium",
+          "hint": "Use the second template.",
+          "premium": false
+        },
+        {
+          "number": 210,
+          "title": "Course Schedule II",
+          "difficulty": "Medium",
+          "hint": "Same as 207, but return the order in which you took the courses.",
+          "premium": false
+        },
+        {
+          "number": 417,
+          "title": "Pacific Atlantic Water Flow",
+          "difficulty": "Medium",
+          "hint": "Flip the question: start from each ocean's edge and spread uphill. Cells reached by both oceans are the answer.",
+          "premium": false
+        },
+        {
+          "number": 323,
+          "title": "Number of Connected Components in an Undirected Graph",
+          "difficulty": "Medium",
+          "hint": "Run DFS from each unvisited node and count how many times you start. (Or use Union-Find.)",
+          "premium": true
+        },
+        {
+          "number": 684,
+          "title": "Redundant Connection",
+          "difficulty": "Medium",
+          "hint": "Union-Find: the edge whose two ends are already connected is the extra one.",
+          "premium": false
+        },
+        {
+          "number": 743,
+          "title": "Network Delay Time",
+          "difficulty": "Medium",
+          "hint": "Dijkstra's algorithm: always expand the closest unvisited node, using a min-heap.",
+          "premium": false
+        },
+        {
+          "number": 127,
+          "title": "Word Ladder",
+          "difficulty": "Hard",
+          "hint": "BFS where each word is a node. Words one letter apart are neighbours.",
+          "premium": false
+        }
+      ]
+    },
+    {
+      "chapter": 11,
+      "id": "dp",
+      "name": "Dynamic Programming",
+      "core": true,
+      "group": "Advanced",
+      "analogy": "Don't redo your homework. The first time you solve a small piece, write the answer in a notebook. Next time the same piece comes up, just read it from the notebook. Big answers are built from the notebook's small answers.",
+      "words": [
+        {
+          "term": "Dynamic Programming (DP)",
+          "meaning": "Solving a big problem by solving smaller versions first and saving their answers."
+        },
+        {
+          "term": "State",
+          "meaning": "What you need to know to describe a smaller version, e.g. “the best answer for amount 7”."
+        },
+        {
+          "term": "dp table",
+          "meaning": "The notebook: a list (or grid) where dp[i] stores the answer for state i."
+        },
+        {
+          "term": "Base case",
+          "meaning": "The tiniest version whose answer you already know (e.g. amount 0 needs 0 coins)."
+        },
+        {
+          "term": "Memoization",
+          "meaning": "Caching results of a recursive function so it never repeats work."
+        }
+      ],
+      "signals": [
+        "“How many ways…”, “what's the minimum / maximum…”, “is it possible…”",
+        "At every step you choose between a few options",
+        "A plain recursive solution repeats the same work over and over"
+      ],
+      "idea": "Ask three questions. (1) What does dp[i] mean, in one sentence? (2) How can I compute dp[i] from smaller dp values? (3) What are the starting values? Then fill the table from small to large. The first answers you get will feel slow. That's normal: DP is the hardest pattern, so learn it last.",
+      "templates": [
+        {
+          "title": "Climbing Stairs (LC 70): the gentlest DP",
+          "code": "# You climb 1 or 2 steps at a time. How many different ways reach step n?\ndef climb_stairs(n):\n    # Ways to reach the previous two steps. Step 0 has 1 way (stand there). Step 1 has 1 way.\n    prev2, prev1 = 1, 1\n    # Work out steps 2, 3, ... n. (range(2, n + 1) counts 2 up to n.)\n    for _ in range(2, n + 1):\n        # You arrive from 1 step below OR 2 steps below, so add their ways together.\n        current = prev1 + prev2\n        # Slide forward: the older one becomes the previous-previous, and so on.\n        prev2, prev1 = prev1, current\n    # prev1 now holds the number of ways to reach step n.\n    return prev1"
+        },
+        {
+          "title": "Coin Change (LC 322): fewest coins",
+          "code": "# Fewest coins needed to make amount. Return -1 if it is impossible.\ndef coin_change(coins, amount):\n    # A number bigger than any real answer. It means \"impossible so far\".\n    impossible = amount + 1\n    # dp[a] = fewest coins needed to make amount a.\n    # dp[0] = 0 (zero coins make amount 0). Everything else starts as \"impossible\".\n    dp = [0] + [impossible] * amount\n    # Fill in amounts 1, 2, 3, ... up to amount.\n    for a in range(1, amount + 1):\n        # Try each coin as the LAST coin we use.\n        for c in coins:\n            # Only if the coin is not bigger than the amount.\n            if c <= a:\n                # Using coin c costs 1 coin plus the best way to make the rest (a - c).\n                # Keep it if it beats what we already have.\n                dp[a] = min(dp[a], dp[a - c] + 1)\n    # Still \"impossible\"? Return -1. Otherwise return the answer.\n    if dp[amount] == impossible:\n        return -1\n    return dp[amount]"
+        },
+        {
+          "title": "Longest Common Subsequence (LC 1143): a grid table",
+          "code": "# Length of the longest sequence of letters that appears (in order) in both a and b.\ndef lcs(a, b):\n    # dp[i][j] = answer for the first i letters of a and the first j letters of b.\n    # Make a grid of zeros with one extra row and column that stand for \"empty string\".\n    dp = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]\n    # Visit every cell, starting from 1 (row 0 and column 0 stay 0).\n    for i in range(1, len(a) + 1):\n        for j in range(1, len(b) + 1):\n            # Do the latest letters match? (a[i - 1] is the i-th letter, because counting starts at 0.)\n            if a[i - 1] == b[j - 1]:\n                # Yes: take the best answer without those two letters, and add 1.\n                dp[i][j] = dp[i - 1][j - 1] + 1\n            else:\n                # No: take the better of \"drop a letter from a\" or \"drop a letter from b\".\n                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])\n    # The bottom-right cell is the answer for the full strings.\n    return dp[len(a)][len(b)]"
+        }
+      ],
+      "complexity": [
+        "Time: O(number of states × choices per state)",
+        "Memory: O(number of states), often reducible"
+      ],
+      "mistakes": [
+        "Say what dp[i] means in one sentence BEFORE writing code.",
+        "Fill the table in an order where the smaller answers you need are already filled in.",
+        "Don't memorize DP solutions. Practise spotting the state and the choices."
+      ],
+      "newConcepts": [
+        {
+          "name": "a list as a notebook",
+          "explanation": "dp[i] stores the answer for size i. [0] * (n + 1) makes n + 1 zeros, so index n exists.",
+          "example": "dp = [0] * (n + 1)\ndp[0] = 1          # base case\nfor i in range(1, n + 1):\n    dp[i] = dp[i - 1]"
+        },
+        {
+          "name": "a 2D table",
+          "explanation": "Make each row separately. [[0] * n] * m is a trap: all rows would be the SAME list.",
+          "example": "dp = [[0] * (n + 1) for _ in range(m + 1)]"
+        },
+        {
+          "name": "float(\"inf\") as \"impossible\"",
+          "explanation": "Start minimum-style tables at infinity, so any real answer beats it. At the end, infinity means no answer.",
+          "example": "dp = [float(\"inf\")] * (amount + 1)\ndp[0] = 0"
+        },
+        {
+          "name": "min() and max()",
+          "explanation": "Pick the best of your options at each state.",
+          "example": "dp[i] = min(dp[i], dp[i - coin] + 1)"
+        },
+        {
+          "name": "memoization with @cache",
+          "explanation": "Put @cache above a recursive function and Python remembers every answer, so each state is solved once.",
+          "example": "from functools import cache\n@cache\ndef f(i):\n    ..."
+        },
+        {
+          "name": "True / False tables",
+          "explanation": "For \"is it possible?\" problems dp holds booleans.",
+          "example": "dp = [False] * (n + 1)\ndp[0] = True"
+        },
+        {
+          "name": "any() and string checks",
+          "explanation": "any(...) is True if at least one item is True. s[a:b] == word compares a slice to a word.",
+          "example": "if any(dp[j] and s[j:i] in words for j in range(i)):"
+        },
+        {
+          "name": "two variables instead of a list",
+          "explanation": "When dp[i] only needs the previous two answers, keep just two variables.",
+          "example": "a, b = b, a + b"
+        }
+      ],
+      "programmingSkill": {
+        "title": "Define your variable in plain words",
+        "lesson": "Write what dp[i] means before you fill it, for example \"fewest coins to make amount i\". This one habit separates people who can do DP from people who guess.",
+        "tryThis": "Put \"dp[i] = ...\" as the first comment of every DP solution."
+      },
+      "readyWhen": [
+        "Say the state, the base case and the transition for Climbing Stairs and Coin Change.",
+        "Fill a 1D table by hand for a small input.",
+        "Explain what memoization saves and why."
+      ],
+      "problems": [
+        {
+          "number": 70,
+          "title": "Climbing Stairs",
+          "difficulty": "Easy",
+          "hint": "Use the first template. Each step = the sum of the previous two.",
+          "premium": false
+        },
+        {
+          "number": 198,
+          "title": "House Robber",
+          "difficulty": "Medium",
+          "hint": "At each house, choose the better of: skip it, or rob it plus the best from two houses back.",
+          "premium": false
+        },
+        {
+          "number": 213,
+          "title": "House Robber II",
+          "difficulty": "Medium",
+          "hint": "Houses are in a circle, so solve House Robber twice: once without the first house, once without the last.",
+          "premium": false
+        },
+        {
+          "number": 5,
+          "title": "Longest Palindromic Substring",
+          "difficulty": "Medium",
+          "hint": "For each position, expand outward while both sides match. Try odd and even centers.",
+          "premium": false
+        },
+        {
+          "number": 647,
+          "title": "Palindromic Substrings",
+          "difficulty": "Medium",
+          "hint": "Same expanding trick as above, but count every palindrome you find.",
+          "premium": false
+        },
+        {
+          "number": 91,
+          "title": "Decode Ways",
+          "difficulty": "Medium",
+          "hint": "dp[i] = ways using the last 1 digit (if valid) + ways using the last 2 digits (if 10–26).",
+          "premium": false
+        },
+        {
+          "number": 322,
+          "title": "Coin Change",
+          "difficulty": "Medium",
+          "hint": "Use the second template.",
+          "premium": false
+        },
+        {
+          "number": 300,
+          "title": "Longest Increasing Subsequence",
+          "difficulty": "Medium",
+          "hint": "dp[i] = longest increasing run ending at i. Compare with every earlier smaller number.",
+          "premium": false
+        },
+        {
+          "number": 139,
+          "title": "Word Break",
+          "difficulty": "Medium",
+          "hint": "dp[i] is True if some word ends exactly at i and dp[i − word length] is True.",
+          "premium": false
+        },
+        {
+          "number": 152,
+          "title": "Maximum Product Subarray",
+          "difficulty": "Medium",
+          "hint": "Track both the biggest and smallest product ending here. A negative number can flip them.",
+          "premium": false
+        },
+        {
+          "number": 416,
+          "title": "Partition Equal Subset Sum",
+          "difficulty": "Medium",
+          "hint": "Can some numbers add to exactly half of the total? Track which sums are reachable.",
+          "premium": false
+        },
+        {
+          "number": 62,
+          "title": "Unique Paths",
+          "difficulty": "Medium",
+          "hint": "Ways to reach a cell = ways to reach the cell above + the cell to the left.",
+          "premium": false
+        },
+        {
+          "number": 1143,
+          "title": "Longest Common Subsequence",
+          "difficulty": "Medium",
+          "hint": "Use the third template.",
+          "premium": false
+        },
+        {
+          "number": 72,
+          "title": "Edit Distance",
+          "difficulty": "Medium",
+          "hint": "dp[i][j] = 1 + the best of insert, delete or replace. If letters match, it costs 0.",
+          "premium": false
+        },
+        {
+          "number": 518,
+          "title": "Coin Change II",
+          "difficulty": "Medium",
+          "hint": "Count the ways. Put the coins in the OUTER loop so each combination is counted once.",
+          "premium": false
+        },
+        {
+          "number": 494,
+          "title": "Target Sum",
+          "difficulty": "Medium",
+          "hint": "Turn it into: how many subsets add to a certain number?",
+          "premium": false
+        },
+        {
+          "number": 309,
+          "title": "Best Time to Buy and Sell Stock with Cooldown",
+          "difficulty": "Medium",
+          "hint": "Track 3 states each day: holding a stock, just sold, resting.",
+          "premium": false
+        },
+        {
+          "number": 312,
+          "title": "Burst Balloons",
+          "difficulty": "Hard",
+          "hint": "Very hard. Think about which balloon bursts LAST in a range. Save for later.",
+          "premium": false
+        }
+      ]
+    },
+    {
+      "chapter": 12,
+      "id": "greedy",
+      "name": "Greedy",
+      "core": false,
+      "group": "Advanced",
+      "analogy": "Making change by always grabbing the biggest bill that fits. You never reconsider. It works only if the “grab the best thing now” rule can't backfire later.",
+      "words": [
+        {
+          "term": "Greedy",
+          "meaning": "Always take the best-looking option right now, without planning ahead or looking back."
+        },
+        {
+          "term": "Counter-example",
+          "meaning": "A small case that proves your greedy idea is wrong. Always try to find one."
+        }
+      ],
+      "signals": [
+        "Intervals, scheduling, jumping, “minimum number of…”",
+        "The best choice right now seems obviously safe",
+        "Max-sum chunk of a list (Kadane's algorithm)"
+      ],
+      "idea": "Make the locally best choice at every step and keep going. Before trusting it, try a few tiny examples to see if it fails. If you can't explain why it works, it may need DP instead.",
+      "templates": [
+        {
+          "title": "Maximum Subarray (LC 53): Kadane's algorithm",
+          "code": "# Find the chunk of consecutive numbers with the biggest sum, and return that sum.\ndef max_subarray(nums):\n    # current = best chunk sum that ENDS at the number we're looking at.\n    current = nums[0]\n    # best = the biggest chunk sum seen anywhere so far.\n    best = nums[0]\n    # Look at the remaining numbers (nums[1:] means \"everything after the first\").\n    for x in nums[1:]:\n        # Either extend the previous chunk with x, or start a new chunk at x\n        # (we restart when the old chunk is a negative drag on us).\n        current = max(x, current + x)\n        # Update the overall best if this chunk beats it.\n        best = max(best, current)\n    # Return the biggest sum found.\n    return best"
+        },
+        {
+          "title": "Jump Game (LC 55)",
+          "code": "# nums[i] is how far you can jump from position i. Can you reach the last position?\ndef can_jump(nums):\n    # reach = the farthest position we know we can get to. At the start, only position 0.\n    reach = 0\n    # i is the position, x is how far we can jump from there.\n    for i, x in enumerate(nums):\n        # If this position is beyond our reach, we can never get here, so we fail.\n        if i > reach:\n            return False\n        # From here we could reach i + x. Keep the farthest reach.\n        reach = max(reach, i + x)\n    # We never got stuck, so the end is reachable.\n    return True"
+        }
+      ],
+      "complexity": [
+        "Time: O(n), or O(n log n) if you sort first",
+        "Memory: O(1)"
+      ],
+      "mistakes": [
+        "Test your greedy idea on tiny cases before trusting it.",
+        "Sort by the right thing (for scheduling, by END time, not start time)."
+      ],
+      "newConcepts": [
+        {
+          "name": "running best",
+          "explanation": "Update one variable as you go. Maximum Subarray keeps the best sum ending here.",
+          "example": "cur = max(n, cur + n)\nbest = max(best, cur)"
+        },
+        {
+          "name": "farthest reach",
+          "explanation": "In Jump Game, remember how far you can reach, and fail if you stand past it.",
+          "example": "reach = 0\nfor i, n in enumerate(nums):\n    if i > reach:\n        return False\n    reach = max(reach, i + n)"
+        },
+        {
+          "name": "dict comprehension",
+          "explanation": "Build a dict in one line. Partition Labels uses it to store each letter's last position.",
+          "example": "last = {ch: i for i, ch in enumerate(s)}"
+        },
+        {
+          "name": "sorting then looping",
+          "explanation": "Some greedy problems sort first (Hand of Straights). Say out loud why the sort is needed.",
+          "example": "cards.sort()"
+        },
+        {
+          "name": "Counter",
+          "explanation": "Counting card or task frequencies.",
+          "example": "from collections import Counter\ncount = Counter(hand)"
+        },
+        {
+          "name": "proving it wrong",
+          "explanation": "Greedy has no formula. Try a tiny counter-example. If you can't break the idea, it is probably safe.",
+          "example": "# idea: always pick the biggest. Counter-example? Try [1, 3, 4] ..."
+        }
+      ],
+      "programmingSkill": {
+        "title": "Test your idea against small cases",
+        "lesson": "Greedy ideas often feel right and are wrong. Hunting for a tiny counter-example is the same skill as writing unit tests.",
+        "tryThis": "Write 3 small inputs (include one edge case) and predict the answers by hand before running."
+      },
+      "readyWhen": [
+        "Say why a locally best choice is safe, or give a counter-example.",
+        "Track a running best with max().",
+        "Know which greedy problems need a sort first."
+      ],
+      "problems": [
+        {
+          "number": 53,
+          "title": "Maximum Subarray",
+          "difficulty": "Medium",
+          "hint": "Use the first template.",
+          "premium": false
+        },
+        {
+          "number": 55,
+          "title": "Jump Game",
+          "difficulty": "Medium",
+          "hint": "Use the second template.",
+          "premium": false
+        },
+        {
+          "number": 45,
+          "title": "Jump Game II",
+          "difficulty": "Medium",
+          "hint": "Track how far the current jump reaches and the farthest next reach. When you hit the current limit, count a jump.",
+          "premium": false
+        },
+        {
+          "number": 134,
+          "title": "Gas Station",
+          "difficulty": "Medium",
+          "hint": "If total gas ≥ total cost, a start exists. Whenever your tank goes negative, the start must be after that point.",
+          "premium": false
+        },
+        {
+          "number": 846,
+          "title": "Hand of Straights",
+          "difficulty": "Medium",
+          "hint": "Sort the cards. Always start a group from the smallest remaining card.",
+          "premium": false
+        },
+        {
+          "number": 763,
+          "title": "Partition Labels",
+          "difficulty": "Medium",
+          "hint": "Record the last position of each letter. Cut a part when you reach the last position of every letter inside it.",
+          "premium": false
+        }
+      ]
+    },
+    {
+      "chapter": 13,
+      "id": "intervals",
+      "name": "Intervals",
+      "core": false,
+      "group": "Advanced",
+      "analogy": "Meetings on a calendar. Each meeting has a start and an end. Questions are things like “do any overlap?”, “merge back-to-back ones”, or “how many rooms do we need?”.",
+      "words": [
+        {
+          "term": "Interval",
+          "meaning": "A pair [start, end], like a meeting from 9 to 10."
+        },
+        {
+          "term": "Overlap",
+          "meaning": "Two intervals share some time, e.g. [1, 4] and [3, 6]."
+        },
+        {
+          "term": "lambda x: x[0]",
+          "meaning": "A tiny one-line function. Here it means “given a pair x, give me its first number”. Used to tell sort what to sort by."
+        }
+      ],
+      "signals": [
+        "Pairs like [start, end]",
+        "Merge, insert, or find overlapping ranges",
+        "“Minimum meeting rooms”, “remove the fewest to stop overlaps”"
+      ],
+      "idea": "Almost always: sort the intervals first (by start time to merge, by end time to pick the most non-overlapping). Then walk through them once, comparing each with the previous one.",
+      "templates": [
+        {
+          "title": "Merge Intervals (LC 56)",
+          "code": "# Merge all overlapping intervals. [[1,3],[2,6],[8,10]] becomes [[1,6],[8,10]].\ndef merge(intervals):\n    # Sort by start time. key=lambda x: x[0] says \"sort by the first number in each pair\".\n    intervals.sort(key=lambda x: x[0])\n    # The merged intervals we have built so far.\n    merged = []\n    # Go through each interval. s is its start, e is its end.\n    for s, e in intervals:\n        # If we already have a merged interval AND this one starts before (or when) the last one ends...\n        # (merged[-1] is the last item. merged[-1][1] is that interval's end.)\n        if merged and s <= merged[-1][1]:\n            # ...they overlap. Stretch the last interval's end to cover both.\n            merged[-1][1] = max(merged[-1][1], e)\n        else:\n            # No overlap: this interval starts a new group.\n            merged.append([s, e])\n    # Return the merged list.\n    return merged"
+        }
+      ],
+      "complexity": [
+        "Time: O(n log n), because of sorting",
+        "Memory: O(n), the result list"
+      ],
+      "mistakes": [
+        "Ask: do intervals that just touch ([1,2] and [2,3]) count as overlapping?",
+        "Don't modify the input while looping over it. Build a new result list."
+      ],
+      "newConcepts": [
+        {
+          "name": "sort with key and lambda",
+          "explanation": "key tells sort what to sort by. lambda x: x[0] means \"use the first number of each pair\".",
+          "example": "intervals.sort(key=lambda x: x[0])   # by start time"
+        },
+        {
+          "name": "unpacking a pair",
+          "explanation": "Split [start, end] into two names.",
+          "example": "for start, end in intervals:"
+        },
+        {
+          "name": "the last item of a list",
+          "explanation": "merged[-1] is the interval you added most recently. merged[-1][1] is its end.",
+          "example": "if start <= merged[-1][1]:   # overlaps the last one\n    merged[-1][1] = max(merged[-1][1], end)"
+        },
+        {
+          "name": "overlap test",
+          "explanation": "Two intervals overlap when each starts before the other ends.",
+          "example": "a_start < b_end and b_start < a_end"
+        },
+        {
+          "name": "heap of end times",
+          "explanation": "For Meeting Rooms II, a min-heap of end times tells you when the earliest room frees up.",
+          "example": "heapq.heappush(heap, end)\nif heap[0] <= start:\n    heapq.heappop(heap)"
+        },
+        {
+          "name": "building the result list",
+          "explanation": "Start with an empty list, append finished intervals, and return it.",
+          "example": "res = []\nres.append([start, end])"
+        }
+      ],
+      "programmingSkill": {
+        "title": "Sort first, then simplify",
+        "lesson": "Putting data in order often removes whole cases from your logic. Ask what sorting guarantees about neighbouring items, then lean on it.",
+        "tryThis": "Before coding, finish this sentence: \"after sorting, I only need to compare each item with ___\"."
+      },
+      "readyWhen": [
+        "Sort intervals with key=lambda.",
+        "Write the overlap test and merge two intervals.",
+        "Say what the last item of the result list means (merged[-1])."
+      ],
+      "problems": [
+        {
+          "number": 56,
+          "title": "Merge Intervals",
+          "difficulty": "Medium",
+          "hint": "Use the template.",
+          "premium": false
+        },
+        {
+          "number": 57,
+          "title": "Insert Interval",
+          "difficulty": "Medium",
+          "hint": "Three parts: add everything that ends before the new one, merge everything that overlaps it, add everything after.",
+          "premium": false
+        },
+        {
+          "number": 435,
+          "title": "Non-overlapping Intervals",
+          "difficulty": "Medium",
+          "hint": "Sort by END time. Keep the interval that ends earliest. Count the ones you have to drop.",
+          "premium": false
+        },
+        {
+          "number": 252,
+          "title": "Meeting Rooms",
+          "difficulty": "Easy",
+          "hint": "Sort by start. If any meeting starts before the previous one ends, the answer is false.",
+          "premium": true
+        },
+        {
+          "number": 253,
+          "title": "Meeting Rooms II",
+          "difficulty": "Medium",
+          "hint": "Sort by start. Keep a min-heap of end times. A new meeting reuses a room if the earliest end time has passed.",
+          "premium": true
+        }
+      ]
+    },
+    {
+      "chapter": 14,
+      "id": "trie",
+      "name": "Tries",
+      "core": false,
+      "group": "Advanced",
+      "analogy": "Autocomplete on your phone. Type “ca” and it instantly knows all words starting with “ca”, because words that share a beginning share the same branch in a tree of letters.",
+      "words": [
+        {
+          "term": "Trie (prefix tree)",
+          "meaning": "A tree where each step down is one letter. Words that start the same share the same path."
+        },
+        {
+          "term": "Prefix",
+          "meaning": "The beginning of a word. “pre” is a prefix of “prefix”."
+        },
+        {
+          "term": "class",
+          "meaning": "A blueprint for making objects with their own data and functions. Here, each Trie object is one node of the tree."
+        },
+        {
+          "term": "self",
+          "meaning": "Inside a class, “this object”."
+        }
+      ],
+      "signals": [
+        "“Does any word start with…?” (autocomplete, dictionary)",
+        "Searching lots of words against a board (Word Search II)"
+      ],
+      "idea": "A trie stores words letter by letter in branching paths. Looking up a word costs only as many steps as its length, no matter how many words are stored. Mark the node where a complete word ends.",
+      "templates": [
+        {
+          "title": "Implement Trie (LC 208)",
+          "code": "# A Trie object is one node. The root is a Trie, and each child is another Trie.\nclass Trie:\n    # __init__ runs automatically when you create a new Trie(). It sets up an empty node.\n    def __init__(self):\n        # children maps a letter -> the next Trie node.\n        self.children = {}\n        # True if a complete word ends at this node.\n        self.is_word = False\n\n    # Add a word to the trie.\n    def insert(self, word):\n        # Start at the root (this object).\n        node = self\n        # Walk through the word one letter at a time.\n        for ch in word:\n            # If this letter has no branch yet, create one.\n            if ch not in node.children:\n                node.children[ch] = Trie()\n            # Move down into that branch.\n            node = node.children[ch]\n        # We reached the end of the word, so mark that a word ends here.\n        node.is_word = True\n\n    # Check if a word is stored. With prefix=True, check if any word STARTS with it.\n    def search(self, word, prefix=False):\n        # Start at the root.\n        node = self\n        # Follow the word letter by letter.\n        for ch in word:\n            # A missing branch means the word is not in the trie.\n            if ch not in node.children:\n                return False\n            # Move down.\n            node = node.children[ch]\n        # For a prefix check, getting here is enough. For a full word, a word must end here.\n        return prefix or node.is_word"
+        }
+      ],
+      "complexity": [
+        "Time: O(L) per word, where L is its length",
+        "Memory: O(total letters stored)"
+      ],
+      "mistakes": [
+        "A word and a prefix are different: use the is_word flag to tell them apart.",
+        "In Word Search II, delete found words from the trie so you don't search them again (it prevents timeouts)."
+      ],
+      "newConcepts": [
+        {
+          "name": "class with __init__ and self",
+          "explanation": "A class is a blueprint. __init__ runs when you create one. self is the object you're working on.",
+          "example": "class TrieNode:\n    def __init__(self):\n        self.children = {}      # letter -> TrieNode\n        self.is_end = False     # does a word finish here?"
+        },
+        {
+          "name": "walking down letters",
+          "explanation": "For each letter, make the child if it's missing, then step into it.",
+          "example": "node = self.root\nfor ch in word:\n    if ch not in node.children:\n        node.children[ch] = TrieNode()\n    node = node.children[ch]\nnode.is_end = True"
+        },
+        {
+          "name": "search vs startsWith",
+          "explanation": "Both walk the letters. search also needs is_end to be True at the end. startsWith doesn't.",
+          "example": "return node.is_end        # search\nreturn True               # startsWith, if we got this far"
+        },
+        {
+          "name": "wildcard with recursion",
+          "explanation": "In Add and Search Words, a \".\" must try EVERY child, so the search becomes a small recursive function.",
+          "example": "for child in node.children.values():\n    if dfs(j + 1, child):\n        return True"
+        },
+        {
+          "name": "trie plus grid DFS",
+          "explanation": "Word Search II walks the grid and the trie together, so a wrong path is dropped the moment the trie has no matching child.",
+          "example": "if board[r][c] not in node.children:\n    return"
+        }
+      ],
+      "programmingSkill": {
+        "title": "Design the data before the functions",
+        "lesson": "Decide what each node stores, then the methods are small. The same approach works for classes, database tables and APIs.",
+        "tryThis": "Sketch the node for \"cat\" and \"car\" on paper before writing the class."
+      },
+      "readyWhen": [
+        "Write a TrieNode class with children and is_end.",
+        "Insert and search a word letter by letter.",
+        "Explain why a trie beats a list of words for prefix searches."
+      ],
+      "problems": [
+        {
+          "number": 14,
+          "title": "Longest Common Prefix",
+          "difficulty": "Easy",
+          "hint": "Compare the words letter by letter, column by column. Stop at the first mismatch.",
+          "premium": false
+        },
+        {
+          "number": 208,
+          "title": "Implement Trie (Prefix Tree)",
+          "difficulty": "Medium",
+          "hint": "Use the template.",
+          "premium": false
+        },
+        {
+          "number": 211,
+          "title": "Design Add and Search Words Data Structure",
+          "difficulty": "Medium",
+          "hint": "Like a Trie, but a “.” in the search can match any letter, so try every child branch.",
+          "premium": false
+        },
+        {
+          "number": 212,
+          "title": "Word Search II",
+          "difficulty": "Hard",
+          "hint": "Build a trie of the words, then DFS the grid following trie branches. Very hard, save for later.",
+          "premium": false
+        }
+      ]
+    }
+  ]
+}

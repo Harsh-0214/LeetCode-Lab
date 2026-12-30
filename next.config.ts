@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
+// Pages read the sign-in cookie, so they render per request. Cache Components is turned off explicitly.
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  cacheComponents: false,
+  partialPrefetching: false,
   turbopack: {
     rules: {
       "*.css": {
