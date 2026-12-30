@@ -208,7 +208,7 @@ export default function Workspace({ number, title, description, ladder, expected
   return (
     <section
       aria-label={`Workspace for ${title}`}
-      className="grid min-h-[calc(100dvh-3.5rem)] gap-2 p-2 lg:h-[calc(100dvh-3.5rem)] lg:grid-cols-2"
+      className={`grid min-h-[calc(100dvh-3.6rem)] gap-2 p-2 lg:h-[calc(100dvh-3.6rem)] ${mode === "visualize" && trace ? "lg:grid-cols-[minmax(18rem,24rem)_minmax(0,1fr)]" : "lg:grid-cols-2"}`}
     >
       {/* Left: the problem */}
       <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-panel">
@@ -275,9 +275,9 @@ export default function Workspace({ number, title, description, ladder, expected
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-auto">
+        <div className={`min-h-0 flex-1 ${mode === "visualize" && trace ? "flex flex-col overflow-hidden" : "overflow-auto"}`}>
           {(!signedIn || save.state === "ok" || save.state === "error" || problem) && (
-            <div className="flex flex-col gap-1 border-b border-line p-3 text-sm">
+            <div className="flex shrink-0 flex-col gap-1 border-b border-line p-3 text-sm">
               {!signedIn && (
                 <p className="text-muted">
                   <a href="/api/auth/login" className="underline">Sign in with GitHub</a> to save. Running and visualizing works without it.
@@ -357,21 +357,24 @@ export default function Workspace({ number, title, description, ladder, expected
               </div>
             </div>
           ) : (
-            <div className="p-4">
+            <div className="flex min-h-0 flex-1 flex-col p-3">
               {verdict && (
-                <div className={`mb-3 rounded-xl border p-3 text-sm ${verdict.ok === true ? "border-ok" : verdict.ok === false ? "border-bad" : "border-line"}`}>
-                  <p className={`font-semibold ${verdict.ok === true ? "text-ok" : verdict.ok === false ? "text-bad" : ""}`}>
+                <div className={`mb-3 flex shrink-0 flex-wrap items-baseline gap-x-4 gap-y-1 rounded-xl border px-3 py-2 text-sm ${verdict.ok === true ? "border-ok" : verdict.ok === false ? "border-bad" : "border-line"}`}>
+                  <span className={`font-semibold ${verdict.ok === true ? "text-ok" : verdict.ok === false ? "text-bad" : ""}`}>
                     {verdict.ok === true && "Matches the example answer"}
                     {verdict.ok === false && "Does not match the example answer"}
                     {verdict.ok === null && "Result"}
-                  </p>
-                  <p className="font-mono text-[13px]"><span className="text-muted">Your output: </span>{verdict.got}</p>
-                  {verdict.want && <p className="font-mono text-[13px]"><span className="text-muted">Expected: </span>{verdict.want}</p>}
-                  {verdict.ok === false && <p className="mt-1 text-muted">Some problems accept more than one correct answer. Step through the code to find where it goes differently from what you meant.</p>}
-                  {verdict.ok === true && <p className="mt-1 text-muted">One example is not proof. Think of an edge case (empty input, one item, repeats) and run it too.</p>}
+                  </span>
+                  <span className="font-mono text-[13px]"><span className="text-muted">output </span>{verdict.got}</span>
+                  {verdict.want && <span className="font-mono text-[13px]"><span className="text-muted">expected </span>{verdict.want}</span>}
+                  <span className="text-xs text-muted">
+                    {verdict.ok === false ? "Some problems accept several answers. Step through to see where yours goes differently." : "One example is not proof. Try an edge case too."}
+                  </span>
                 </div>
               )}
+              <div className="min-h-0 flex-1">
               <Visualizer code={trace.code} trace={trace.data} onEdit={() => setMode("write")} />
+              </div>
             </div>
           )}
         </div>

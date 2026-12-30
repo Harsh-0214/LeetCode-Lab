@@ -133,15 +133,16 @@ export default function Visualizer({
   const atEnd = i === last;
 
   return (
-    <div className="grid gap-4">
-      <div className="min-w-0">
+    <div className="flex h-full min-h-0 flex-col gap-3">
+      <div className="grid min-h-0 flex-1 gap-3 md:grid-cols-2">
+      <div className="flex min-h-0 min-w-0 flex-col">
         <div className="mb-2 flex items-center justify-between">
           <h3 className="text-sm font-medium">Your code</h3>
           <button onClick={onEdit} className="text-sm text-zinc-500 underline-offset-2 hover:underline">
             Edit code
           </button>
         </div>
-        <div ref={codeBox} className="relative max-h-72 overflow-auto rounded-xl border border-zinc-200 bg-white py-2 font-mono text-[13px]">
+        <div ref={codeBox} className="relative min-h-0 flex-1 overflow-auto rounded-xl border border-zinc-200 bg-white py-2 font-mono text-[13px]">
           {lines.map((text, n) => {
             const active = n + 1 === step.line;
             return (
@@ -158,14 +159,14 @@ export default function Visualizer({
         </div>
       </div>
 
-      <div className="min-w-0">
+      <div className="flex min-h-0 min-w-0 flex-col">
         <h3 className="mb-2 text-sm font-medium">
           Variables{" "}
           <span className="font-normal text-zinc-500">
             {step.ev === "call" ? `· calling ${step.fn}` : step.ev === "return" ? `· ${step.fn} is returning` : "· next line to run is highlighted"}
           </span>
         </h3>
-        <div className="flex max-h-80 flex-col gap-3 overflow-auto">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto">
           {frames.map((f, k) => {
             const top = k === frames.length - 1;
             const compare = top ? prev : undefined;
@@ -177,7 +178,7 @@ export default function Visualizer({
               >
                 {frames.length > 1 && <div className="mb-2 font-mono text-xs text-zinc-500">{f.fn}()</div>}
                 {names.length === 0 && <div className="text-sm text-zinc-500">No variables yet.</div>}
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
                   {names.map((name) => (
                     <div key={name} className="flex flex-col gap-1">
                       <span className="font-mono text-xs text-zinc-500">{name}</span>
@@ -197,16 +198,19 @@ export default function Visualizer({
         </div>
       </div>
 
-      <div >
-        <div className="mb-3 rounded-xl border border-line bg-panel2 p-3 text-sm" aria-live="polite">
-          <p className="font-semibold">What is happening</p>
-          {note.src && <p className="mt-1 font-mono text-[13px] text-mark">{note.src}</p>}
+      </div>
+
+      <div className="shrink-0">
+        <div className="mb-2 rounded-xl border border-line bg-panel2 p-3 text-sm" aria-live="polite">
+          <div className="flex flex-wrap items-baseline gap-x-3">
+            <span className="font-semibold">What is happening</span>
+            {note.src && <code className="font-mono text-[13px] text-mark">{note.src}</code>}
+          </div>
           {note.does && <p className="mt-1">{note.does}</p>}
           {note.changes.length > 0 && (
-            <div className="mt-2 border-t border-line pt-2">
-              <p className="text-muted">The line before this one changed:</p>
-              <ul className="list-disc pl-5">{note.changes.map((c) => <li key={c} className="font-mono text-[13px]">{c}</li>)}</ul>
-            </div>
+            <p className="mt-1 text-muted">
+              Changed by the line before: {note.changes.map((c, k) => <code key={c} className="font-mono text-[13px] text-ink">{k ? " · " : ""}{c}</code>)}
+            </p>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel p-2">
@@ -246,8 +250,7 @@ export default function Visualizer({
             <option value={250}>Fast</option>
           </select>
         </div>
-        <p className="mt-1 text-xs text-zinc-500">Tip: use the left and right arrow keys to step.</p>
-        <Outcome trace={trace} atEnd={atEnd} />
+                <Outcome trace={trace} atEnd={atEnd} />
       </div>
     </div>
   );
@@ -269,8 +272,8 @@ function Outcome({ trace, atEnd }: { trace: TraceResult; atEnd: boolean }) {
         </p>
       )}
       {trace.result && (
-        <div className="border border-ok bg-panel2 p-3">
-          <div className="mb-1 text-xs font-medium text-ok">Final result</div>
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-ok bg-panel2 p-2">
+          <div className="text-xs font-medium text-ok">Final result</div>
           <Value v={trace.result} prev={trace.result} />
         </div>
       )}

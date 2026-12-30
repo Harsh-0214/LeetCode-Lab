@@ -33,7 +33,7 @@ export default async function ChapterPage({ params }: { params: Promise<{ id: st
   return (
     <div
       style={{ ["--hue" as string]: chapterColor(c.chapter) }}
-      className="grid min-h-[calc(100dvh-3.5rem)] gap-2 p-2 lg:h-[calc(100dvh-3.5rem)] lg:grid-cols-[minmax(0,1fr)_26rem]"
+      className="grid min-h-[calc(100dvh-3.6rem)] gap-2 p-2 lg:h-[calc(100dvh-3.6rem)] lg:grid-cols-[minmax(0,1fr)_26rem]"
     >
       {/* Left: the lesson */}
       <article className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-panel">
