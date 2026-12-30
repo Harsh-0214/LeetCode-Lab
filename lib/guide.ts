@@ -60,5 +60,5 @@ export function repoPath(p: ProblemWithChapter) {
   return `${folder}/${file}`;
 }
 
-export const leetcodeLink = (title: string) =>
-  `https://leetcode.com/problemset/?search=${encodeURIComponent(title)}`;
+/** Direct link to the problem page on LeetCode, e.g. https://leetcode.com/problems/two-sum/ */
+export const leetcodeLink = (title: string) => `https://leetcode.com/problems/${slugify(title)}/`;

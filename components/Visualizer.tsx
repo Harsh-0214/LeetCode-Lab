@@ -79,7 +79,7 @@ export default function Visualizer({
   if (!step) {
     return (
       <Panel>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-zinc-600">
           {trace.error ? "The code stopped before any line ran." : "Nothing ran."}
         </p>
         <Outcome trace={trace} atEnd />
@@ -93,7 +93,7 @@ export default function Visualizer({
   const atEnd = i === last;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid gap-4">
       <div className="min-w-0">
         <div className="mb-2 flex items-center justify-between">
           <h3 className="text-sm font-medium">Your code</h3>
@@ -101,14 +101,14 @@ export default function Visualizer({
             Edit code
           </button>
         </div>
-        <div ref={codeBox} className="relative max-h-[28rem] overflow-auto rounded-lg border border-zinc-200 bg-white py-2 font-mono text-[13px] dark:border-zinc-800 dark:bg-zinc-900">
+        <div ref={codeBox} className="relative max-h-72 overflow-auto border border-zinc-200 bg-white py-2 font-mono text-[13px]">
           {lines.map((text, n) => {
             const active = n + 1 === step.line;
             return (
               <div
                 key={n}
                 data-line={n + 1}
-                className={`flex whitespace-pre px-2 ${active ? "bg-indigo-100 dark:bg-indigo-500/25" : ""}`}
+                className={`flex whitespace-pre px-2 ${active ? "bg-markbg shadow-[inset_3px_0_0_var(--mark)]" : ""}`}
               >
                 <span className="w-8 shrink-0 select-none pr-3 text-right text-zinc-400">{n + 1}</span>
                 <span className={active ? "font-medium" : ""}>{text || " "}</span>
@@ -125,7 +125,7 @@ export default function Visualizer({
             {step.ev === "call" ? `· calling ${step.fn}` : step.ev === "return" ? `· ${step.fn} is returning` : "· next line to run is highlighted"}
           </span>
         </h3>
-        <div className="flex max-h-[28rem] flex-col gap-3 overflow-auto">
+        <div className="flex max-h-80 flex-col gap-3 overflow-auto">
           {frames.map((f, k) => {
             const top = k === frames.length - 1;
             const compare = top ? prev : undefined;
@@ -133,7 +133,7 @@ export default function Visualizer({
             return (
               <div
                 key={k}
-                className={`rounded-lg border p-3 ${top ? "border-indigo-300 bg-white dark:border-indigo-500/50 dark:bg-zinc-900" : "border-zinc-200 bg-zinc-50 opacity-70 dark:border-zinc-800 dark:bg-zinc-900/50"}`}
+                className={`border p-3 ${top ? "border-blue bg-panel" : "border-line bg-panel2 opacity-70"}`}
               >
                 {frames.length > 1 && <div className="mb-2 font-mono text-xs text-zinc-500">{f.fn}()</div>}
                 {names.length === 0 && <div className="text-sm text-zinc-500">No variables yet.</div>}
@@ -149,16 +149,16 @@ export default function Visualizer({
             );
           })}
           {step.ev === "return" && step.ret && (
-            <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 dark:border-emerald-500/40 dark:bg-emerald-500/10">
-              <div className="mb-1 font-mono text-xs text-emerald-700 dark:text-emerald-300">returns</div>
+            <div className="border border-ok bg-panel2 p-3">
+              <div className="mb-1 font-mono text-xs text-ok">returns</div>
               <Value v={step.ret} prev={undefined} />
             </div>
           )}
         </div>
       </div>
 
-      <div className="lg:col-span-2">
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-zinc-200 bg-white p-2 dark:border-zinc-800 dark:bg-zinc-900">
+      <div >
+        <div className="flex flex-wrap items-center gap-2 border border-zinc-200 bg-white p-2">
           <Btn label="First step" onClick={() => setI(0)}>⏮</Btn>
           <Btn label="Previous step" onClick={() => setI((x) => Math.max(x - 1, 0))}>◀</Btn>
           <Btn
@@ -187,7 +187,7 @@ export default function Visualizer({
           <select
             value={delay}
             onChange={(e) => setDelay(Number(e.target.value))}
-            className="rounded-md border border-zinc-300 bg-transparent px-1 py-1 text-xs dark:border-zinc-700"
+            className="border border-zinc-300 bg-transparent px-1 py-1 text-xs"
             aria-label="Speed"
           >
             <option value={1400}>Slow</option>
@@ -207,31 +207,31 @@ function Outcome({ trace, atEnd }: { trace: TraceResult; atEnd: boolean }) {
   return (
     <div className="mt-3 flex flex-col gap-2 text-sm">
       {trace.truncated && (
-        <p className="rounded-md bg-amber-100 p-2 text-amber-900 dark:bg-amber-400/15 dark:text-amber-200">
+        <p className="bg-markbg p-2 text-ink">
           Stopped after {trace.steps.length} steps. Is there a loop that never ends? Try a smaller example.
         </p>
       )}
       {trace.error && (
-        <p className="rounded-md bg-red-100 p-2 text-red-900 dark:bg-red-500/15 dark:text-red-200">
+        <p className="border border-bad p-2 text-bad">
           {trace.error.type}: {trace.error.msg}
           {trace.error.line ? ` (line ${trace.error.line})` : ""}
         </p>
       )}
       {trace.result && (
-        <div className="rounded-md border border-emerald-300 bg-emerald-50 p-3 dark:border-emerald-500/40 dark:bg-emerald-500/10">
-          <div className="mb-1 text-xs font-medium text-emerald-800 dark:text-emerald-300">Final result</div>
+        <div className="border border-ok bg-panel2 p-3">
+          <div className="mb-1 text-xs font-medium text-ok">Final result</div>
           <Value v={trace.result} prev={trace.result} />
         </div>
       )}
       {trace.stdout && (
-        <pre className="overflow-auto rounded-md bg-zinc-100 p-2 font-mono text-xs dark:bg-zinc-900">{trace.stdout}</pre>
+        <pre className="overflow-auto  bg-zinc-100 p-2 font-mono text-xs">{trace.stdout}</pre>
       )}
     </div>
   );
 }
 
 function Panel({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">{children}</div>;
+  return <div className="border border-zinc-200 p-4">{children}</div>;
 }
 
 function Btn({ children, label, onClick }: { children: React.ReactNode; label: string; onClick: () => void }) {
@@ -240,7 +240,7 @@ function Btn({ children, label, onClick }: { children: React.ReactNode; label: s
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="min-w-9 rounded-md border border-zinc-300 px-2 py-1 text-sm hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+      className="min-w-9  border border-zinc-300 px-2 py-1 text-sm hover:bg-zinc-100"
     >
       {children}
     </button>

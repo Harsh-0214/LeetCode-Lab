@@ -7,6 +7,8 @@ import type { TraceResult } from "@/lib/trace-types";
 type Props = {
   number: number;
   title: string;
+  description: React.ReactNode;
+  hint: string;
   example: unknown[] | null;
   signedIn: boolean;
   alreadySaved: boolean;
@@ -21,7 +23,9 @@ const STARTER = `class Solution:
         pass
 `;
 
-export default function Workspace({ number, title, example, signedIn, alreadySaved }: Props) {
+export default function Workspace({ number, title, description, hint, example, signedIn, alreadySaved }: Props) {
+  const [left, setLeft] = useState<"description" | "hint">("description");
+  const gutter = useRef<HTMLDivElement>(null);
   const storageKey = `ll:code:${number}`;
   const [code, setCode] = useState(STARTER);
   const [mode, setMode] = useState<"write" | "visualize">("write");
@@ -171,116 +175,159 @@ export default function Workspace({ number, title, example, signedIn, alreadySav
     }
   }
 
-  const tab = (m: "write" | "visualize", label: string, disabled = false) => (
+  const tab = (active: boolean, label: string, onClick: () => void, disabled = false) => (
     <button
-      onClick={() => setMode(m)}
+      onClick={onClick}
       disabled={disabled}
-      className={`rounded-md px-3 py-1.5 text-sm ${mode === m ? "bg-foreground text-background" : "text-zinc-600 hover:bg-zinc-100 disabled:opacity-40 dark:text-zinc-400 dark:hover:bg-zinc-800"}`}
+      className={`border-b-2 px-3 py-2 text-sm font-medium ${active ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink disabled:opacity-40"}`}
     >
       {label}
     </button>
   );
+  const lineCount = code.split("\n").length;
 
   return (
-    <section aria-label={`Workspace for ${title}`} className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-1">
-          {tab("write", "Write")}
-          {tab("visualize", "Visualize", !trace)}
+    <section
+      aria-label={`Workspace for ${title}`}
+      className="grid min-h-[calc(100dvh-3.5rem)] gap-px border-t border-line bg-line lg:h-[calc(100dvh-3.5rem)] lg:grid-cols-2"
+    >
+      {/* Left: the problem */}
+      <div className="cell flex min-h-0 flex-col">
+        <div className="flex border-b border-line px-2">
+          {tab(left === "description", "Description", () => setLeft("description"))}
+          {tab(left === "hint", "Hint", () => setLeft("hint"))}
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-xs text-zinc-500">
-            {python === "loading" && "Loading Python (first time only)…"}
-            {python === "ready" && "Python ready"}
-            {python === "failed" && "Python failed to load. Refresh the page."}
-          </span>
-          <button
-            onClick={run}
-            disabled={running || python !== "ready"}
-            className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
-          >
-            {running ? "Running…" : "Run and visualize"}
-          </button>
-          <button
-            onClick={saveToGitHub}
-            disabled={!signedIn || save.state === "saving"}
-            title={signedIn ? "Commit this file to your GitHub repo" : "Sign in with GitHub first"}
-            className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-medium hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
-          >
-            {save.state === "saving" ? "Saving…" : "Save to GitHub"}
-          </button>
+        <div className="min-h-0 flex-1 overflow-auto p-5">
+          {left === "description" ? (
+            description
+          ) : (
+            <div className="flex max-w-prose flex-col gap-3">
+              <p className="leading-relaxed">{hint}</p>
+              <p className="text-sm text-muted">Stuck for more than 20 minutes? Re-read the chapter, then try again tomorrow. That is how it sticks.</p>
+            </div>
+          )}
         </div>
       </div>
 
-      {!signedIn && (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          <a href="/api/auth/login" className="underline">Sign in with GitHub</a> to save solutions to your repo. You can still run and visualize without signing in.
-        </p>
-      )}
-      {save.state !== "idle" && save.state !== "saving" && (
-        <p className={`text-sm ${save.state === "error" ? "text-red-600 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"}`}>
-          {save.message}{" "}
-          {save.url && (
-            <a href={save.url} target="_blank" rel="noreferrer" className="underline">
-              View on GitHub
-            </a>
-          )}
-        </p>
-      )}
-      {problem && (
-        <p role="alert" className="rounded-md bg-red-100 p-2 text-sm text-red-900 dark:bg-red-500/15 dark:text-red-200">
-          {problem}
-        </p>
-      )}
-
-      {mode === "write" || !trace ? (
-        <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-          <label className="flex min-w-0 flex-col gap-1">
-            <span className="text-sm font-medium">Your solution (Python)</span>
-            <textarea
-              value={code}
-              onChange={(e) => onCode(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Tab" && !e.shiftKey) {
-                  e.preventDefault();
-                  const t = e.currentTarget;
-                  const { selectionStart: a, selectionEnd: b } = t;
-                  const next = t.value.slice(0, a) + "    " + t.value.slice(b);
-                  onCode(next);
-                  requestAnimationFrame(() => t.setSelectionRange(a + 4, a + 4));
-                }
-              }}
-              spellCheck={false}
-              className="min-h-96 w-full resize-y rounded-lg border border-zinc-300 bg-white p-3 font-mono text-[13px] leading-relaxed dark:border-zinc-700 dark:bg-zinc-900"
-            />
-          </label>
-          <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-medium">Example input</h3>
-            {info && !info.ok && <p className="text-sm text-red-600 dark:text-red-400">{info.error}</p>}
-            {info?.ok && info.params.length === 0 && <p className="text-sm text-zinc-500">This function takes no inputs.</p>}
-            {info?.ok &&
-              info.params.map((p, k) => (
-                <label key={p} className="flex flex-col gap-1">
-                  <span className="font-mono text-xs text-zinc-500">{p}</span>
-                  <textarea
-                    value={argText[k] ?? ""}
-                    onChange={(e) => setArgText((prev) => prev.map((x, j) => (j === k ? e.target.value : x)))}
-                    rows={2}
-                    spellCheck={false}
-                    className="w-full rounded-md border border-zinc-300 bg-white p-2 font-mono text-xs dark:border-zinc-700 dark:bg-zinc-900"
-                  />
-                </label>
-              ))}
-            {!info && <p className="text-sm text-zinc-500">Inputs appear once Python has loaded.</p>}
-            <p className="text-xs text-zinc-500">
-              Inputs are JSON: <code>[1, 2, 3]</code>, <code>&quot;abc&quot;</code>, <code>5</code>. Keep the example small so the animation stays short.
-              {!example && " There is no ready-made example for this problem yet, so type your own."}
-            </p>
+      {/* Right: editor, results, visualizer */}
+      <div className="cell flex min-h-0 flex-col">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-2">
+          <div className="flex">
+            {tab(mode === "write", "Code", () => setMode("write"))}
+            {tab(mode === "visualize" && !!trace, "Visualize", () => setMode("visualize"), !trace)}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 py-1.5">
+            <span className="mr-1 text-xs text-muted">
+              {python === "loading" && "Loading Python…"}
+              {python === "ready" && "Python ready"}
+              {python === "failed" && "Python failed to load. Refresh."}
+            </span>
+            <button
+              onClick={run}
+              disabled={running || python !== "ready"}
+              className="border border-ink bg-mark px-3 py-1.5 text-sm font-semibold text-[#14213d] hover:brightness-95 disabled:opacity-50"
+            >
+              {running ? "Running…" : "Run and visualize"}
+            </button>
+            <button
+              onClick={saveToGitHub}
+              disabled={!signedIn || save.state === "saving"}
+              title={signedIn ? "Commit this file to your GitHub repo" : "Sign in with GitHub first"}
+              className="border border-ink px-3 py-1.5 text-sm font-semibold hover:bg-panel2 disabled:opacity-50"
+            >
+              {save.state === "saving" ? "Saving…" : "Save to GitHub"}
+            </button>
           </div>
         </div>
-      ) : (
-        <Visualizer code={trace.code} trace={trace.data} onEdit={() => setMode("write")} />
-      )}
+
+        <div className="min-h-0 flex-1 overflow-auto">
+          {(!signedIn || save.state === "ok" || save.state === "error" || problem) && (
+            <div className="flex flex-col gap-1 border-b border-line p-3 text-sm">
+              {!signedIn && (
+                <p className="text-muted">
+                  <a href="/api/auth/login" className="underline">Sign in with GitHub</a> to save. Running and visualizing works without it.
+                </p>
+              )}
+              {(save.state === "ok" || save.state === "error") && (
+                <p className={save.state === "error" ? "text-bad" : "text-ok"}>
+                  {save.message}{" "}
+                  {save.url && <a href={save.url} target="_blank" rel="noreferrer" className="underline">View on GitHub</a>}
+                </p>
+              )}
+              {problem && <p role="alert" className="text-bad">{problem}</p>}
+            </div>
+          )}
+
+          {mode === "write" || !trace ? (
+            <div className="flex flex-col">
+              <label className="flex flex-col">
+                <span className="sr-only">Your solution in Python</span>
+                <div className="flex min-h-80 font-mono text-[13px] leading-6">
+                  <div
+                    ref={gutter}
+                    aria-hidden
+                    className="w-11 shrink-0 select-none overflow-hidden border-r border-line bg-panel2 py-3 pr-2 text-right text-muted"
+                  >
+                    {Array.from({ length: Math.max(lineCount, 14) }, (_, k) => (
+                      <div key={k}>{k + 1}</div>
+                    ))}
+                  </div>
+                  <textarea
+                    value={code}
+                    onChange={(e) => onCode(e.target.value)}
+                    onScroll={(e) => {
+                      if (gutter.current) gutter.current.scrollTop = e.currentTarget.scrollTop;
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Tab" && !e.shiftKey) {
+                        e.preventDefault();
+                        const t = e.currentTarget;
+                        const { selectionStart: a, selectionEnd: b } = t;
+                        onCode(t.value.slice(0, a) + "    " + t.value.slice(b));
+                        requestAnimationFrame(() => t.setSelectionRange(a + 4, a + 4));
+                      }
+                    }}
+                    spellCheck={false}
+                    wrap="off"
+                    rows={Math.max(lineCount, 14)}
+                    className="min-w-0 flex-1 resize-none overflow-auto whitespace-pre bg-transparent py-3 pl-3 pr-3 outline-none"
+                  />
+                </div>
+              </label>
+
+              <div className="border-t border-line p-4">
+                <h3 className="mb-2 text-sm font-semibold">Test input</h3>
+                {info && !info.ok && <p className="text-sm text-bad">{info.error}</p>}
+                {info?.ok && info.params.length === 0 && <p className="text-sm text-muted">This function takes no inputs.</p>}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {info?.ok &&
+                    info.params.map((p, k) => (
+                      <label key={p} className="flex flex-col gap-1">
+                        <span className="font-mono text-xs text-muted">{p} =</span>
+                        <textarea
+                          value={argText[k] ?? ""}
+                          onChange={(e) => setArgText((prev) => prev.map((x, j) => (j === k ? e.target.value : x)))}
+                          rows={2}
+                          spellCheck={false}
+                          className="w-full border border-line bg-panel2 p-2 font-mono text-xs"
+                        />
+                      </label>
+                    ))}
+                </div>
+                {!info && <p className="text-sm text-muted">Inputs appear once Python has loaded.</p>}
+                <p className="mt-2 text-xs text-muted">
+                  Inputs are JSON: <code>[1, 2, 3]</code>, <code>&quot;abc&quot;</code>, <code>5</code>. Keep them small so the playback stays short.
+                  {!example && " There is no ready-made example for this problem yet, so type your own."}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="p-4">
+              <Visualizer code={trace.code} trace={trace.data} onEdit={() => setMode("write")} />
+            </div>
+          )}
+        </div>
+      </div>
     </section>
   );
 }
