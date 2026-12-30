@@ -1,16 +1,21 @@
 // Runs Python in the browser, off the main thread, so a slow or endless loop
 // can never freeze the page (the page just stops this worker).
-const PYODIDE_URL = "https://cdn.jsdelivr.net/npm/pyodide@314.0.8/";
-importScripts(PYODIDE_URL + "pyodide.js");
+// Pyodide is served from this site (/pyodide/), so no third-party CDN is needed.
+// This file is an ES module worker: the page starts it with { type: "module" }.
+import { loadPyodide } from "/pyodide/pyodide.mjs";
 
 const ready = (async () => {
-  const py = await loadPyodide({ indexURL: PYODIDE_URL });
-  const source = await (await fetch("/tracer.py")).text();
-  py.runPython(source);
+  const py = await loadPyodide({ indexURL: "/pyodide/" });
+  const res = await fetch("/tracer.py");
+  if (!res.ok) throw new Error("Could not load tracer.py (" + res.status + ")");
+  py.runPython(await res.text());
   return py;
 })();
 
-ready.then(() => self.postMessage({ type: "ready" }), (e) => self.postMessage({ type: "load-error", error: String(e) }));
+ready.then(
+  () => self.postMessage({ type: "ready" }),
+  (e) => self.postMessage({ type: "load-error", error: String((e && e.message) || e) }),
+);
 
 self.onmessage = async (event) => {
   const { id, kind, code, argsJson, maxSteps } = event.data;
@@ -26,6 +31,6 @@ self.onmessage = async (event) => {
     const out = py.runPython("run_trace(USER_CODE, ARGS_JSON, MAX_STEPS)");
     self.postMessage({ id, ok: true, result: JSON.parse(out) });
   } catch (err) {
-    self.postMessage({ id, ok: false, error: String(err) });
+    self.postMessage({ id, ok: false, error: String((err && err.message) || err) });
   }
 };

@@ -32,6 +32,7 @@ export default function Workspace({ number, title, description, hint, example, s
   const [info, setInfo] = useState<Info | null>(null);
   const [argText, setArgText] = useState<string[]>([]);
   const [python, setPython] = useState<"loading" | "ready" | "failed">("loading");
+  const [pyError, setPyError] = useState("");
   const [running, setRunning] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [trace, setTrace] = useState<{ data: TraceResult; code: string } | null>(null);
@@ -54,11 +55,14 @@ export default function Workspace({ number, title, description, hint, example, s
   const startWorker = useCallback(() => {
     worker.current?.terminate();
     setPython("loading");
-    const w = new Worker("/pyodide-worker.js");
+    const w = new Worker("/pyodide-worker.js", { type: "module" });
     w.onmessage = (e: MessageEvent) => {
       const d = e.data;
       if (d.type === "ready") return setPython("ready");
-      if (d.type === "load-error") return setPython("failed");
+      if (d.type === "load-error") {
+        setPyError(String(d.error ?? ""));
+        return setPython("failed");
+      }
       const p = pending.current.get(d.id);
       if (!p) return;
       pending.current.delete(d.id);
@@ -66,7 +70,10 @@ export default function Workspace({ number, title, description, hint, example, s
       if (d.ok) p.resolve(d.result);
       else p.reject(new Error(d.error));
     };
-    w.onerror = () => setPython("failed");
+    w.onerror = (e) => {
+      setPyError(e.message || "worker error");
+      setPython("failed");
+    };
     worker.current = w;
   }, []);
 
@@ -220,7 +227,7 @@ export default function Workspace({ number, title, description, hint, example, s
             <span className="mr-1 text-xs text-muted">
               {python === "loading" && "Loading Python…"}
               {python === "ready" && "Python ready"}
-              {python === "failed" && "Python failed to load. Refresh."}
+              {python === "failed" && `Python failed to load${pyError ? `: ${pyError.slice(0, 120)}` : ""}. Refresh to retry.`}
             </span>
             <button
               onClick={run}
