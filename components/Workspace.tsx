@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import InterviewTimer from "@/components/InterviewTimer";
 import Visualizer from "@/components/Visualizer";
 import { fmt, matchesExpected } from "@/lib/format";
+import { tokenize } from "@/lib/highlight";
 import type { TraceResult } from "@/lib/trace-types";
 
 type Props = {
@@ -31,6 +32,7 @@ export default function Workspace({ number, title, description, ladder, expected
   const [shown, setShown] = useState(0);
   const [left, setLeft] = useState<"description" | "hint">("description");
   const gutter = useRef<HTMLDivElement>(null);
+  const overlay = useRef<HTMLPreElement>(null);
   const storageKey = `ll:code:${number}`;
   const [code, setCode] = useState(STARTER);
   const [mode, setMode] = useState<"write" | "visualize">("write");
@@ -301,32 +303,48 @@ export default function Workspace({ number, title, description, ladder, expected
                   <div
                     ref={gutter}
                     aria-hidden
-                    className="w-11 shrink-0 select-none overflow-hidden border-r border-line bg-[#10121a] py-3 pr-2 text-right text-muted"
+                    className="w-11 shrink-0 select-none overflow-hidden border-r border-line bg-[#1e1e1e] py-3 pr-2 text-right text-[#858585]"
                   >
                     {Array.from({ length: Math.max(lineCount, 14) }, (_, k) => (
                       <div key={k}>{k + 1}</div>
                     ))}
                   </div>
-                  <textarea
-                    value={code}
-                    onChange={(e) => onCode(e.target.value)}
-                    onScroll={(e) => {
-                      if (gutter.current) gutter.current.scrollTop = e.currentTarget.scrollTop;
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Tab" && !e.shiftKey) {
-                        e.preventDefault();
-                        const t = e.currentTarget;
-                        const { selectionStart: a, selectionEnd: b } = t;
-                        onCode(t.value.slice(0, a) + "    " + t.value.slice(b));
-                        requestAnimationFrame(() => t.setSelectionRange(a + 4, a + 4));
-                      }
-                    }}
-                    spellCheck={false}
-                    wrap="off"
-                    rows={Math.max(lineCount, 14)}
-                    className="min-w-0 flex-1 resize-none overflow-auto whitespace-pre bg-[#10121a] py-3 pl-3 pr-3 outline-none"
-                  />
+                  <div className="relative min-w-0 flex-1 bg-[#1e1e1e]">
+                    <pre
+                      ref={overlay}
+                      aria-hidden
+                      className="pointer-events-none absolute inset-0 m-0 overflow-hidden whitespace-pre py-3 pl-3 pr-3 text-[#d4d4d4] [font:inherit]"
+                    >
+                      {tokenize(code).map((t, k) => (
+                        <span key={k} style={t.color ? { color: t.color } : undefined}>{t.text}</span>
+                      ))}
+                      {"\n "}
+                    </pre>
+                    <textarea
+                      value={code}
+                      onChange={(e) => onCode(e.target.value)}
+                      onScroll={(e) => {
+                        if (gutter.current) gutter.current.scrollTop = e.currentTarget.scrollTop;
+                        if (overlay.current) {
+                          overlay.current.scrollTop = e.currentTarget.scrollTop;
+                          overlay.current.scrollLeft = e.currentTarget.scrollLeft;
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Tab" && !e.shiftKey) {
+                          e.preventDefault();
+                          const t = e.currentTarget;
+                          const { selectionStart: a, selectionEnd: b } = t;
+                          onCode(t.value.slice(0, a) + "    " + t.value.slice(b));
+                          requestAnimationFrame(() => t.setSelectionRange(a + 4, a + 4));
+                        }
+                      }}
+                      spellCheck={false}
+                      wrap="off"
+                      rows={Math.max(lineCount, 14)}
+                      className="relative block w-full min-w-0 resize-none overflow-auto whitespace-pre bg-transparent py-3 pl-3 pr-3 text-transparent caret-white outline-none selection:bg-[#264f78]"
+                    />
+                  </div>
                 </div>
               </label>
 

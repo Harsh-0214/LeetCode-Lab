@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Value from "@/components/Value";
 import type { Snap, Step, TraceResult } from "@/lib/trace-types";
 import { fmt } from "@/lib/format";
+import { highlightLines } from "@/lib/highlight";
 
 type Frame = { fn: string; vars: Record<string, Snap> };
 
@@ -84,6 +85,7 @@ export default function Visualizer({
   const [delay, setDelay] = useState(700);
   const codeBox = useRef<HTMLDivElement>(null);
   const lines = useMemo(() => code.split("\n"), [code]);
+  const colored = useMemo(() => highlightLines(code), [code]);
   const stacks = useMemo(() => buildFrames(steps), [steps]);
   const last = steps.length - 1;
 
@@ -142,7 +144,7 @@ export default function Visualizer({
             Edit code
           </button>
         </div>
-        <div ref={codeBox} className="relative min-h-0 flex-1 overflow-auto rounded-xl border border-zinc-200 bg-white py-2 font-mono text-[13px]">
+        <div ref={codeBox} className="relative min-h-0 flex-1 overflow-auto rounded-xl border border-line bg-[#1e1e1e] py-2 font-mono text-[13px] text-[#d4d4d4]">
           {lines.map((text, n) => {
             const active = n + 1 === step.line;
             return (
@@ -152,7 +154,9 @@ export default function Visualizer({
                 className={`flex whitespace-pre px-2 ${active ? "bg-markbg shadow-[inset_3px_0_0_var(--mark)]" : ""}`}
               >
                 <span className="w-8 shrink-0 select-none pr-3 text-right text-zinc-400">{n + 1}</span>
-                <span className={active ? "font-medium" : ""}>{text || " "}</span>
+                <span className={active ? "font-medium" : ""}>
+                  {(colored[n] ?? []).length ? colored[n].map((t, k) => <span key={k} style={t.color ? { color: t.color } : undefined}>{t.text}</span>) : text || " "}
+                </span>
               </div>
             );
           })}
