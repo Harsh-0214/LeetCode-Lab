@@ -2,8 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Workspace from "@/components/Workspace";
 import { EXAMPLES } from "@/data/examples";
-import { STATEMENTS } from "@/data/statements";
-import { allProblems, leetcodeLink, problemByNumber, repoPath } from "@/lib/guide";
+import { STATEMENTS, UNORDERED } from "@/data/statements";
+import { allProblems, chapterById, leetcodeLink, problemByNumber, repoPath } from "@/lib/guide";
 import { getSession } from "@/lib/session";
 import { listSolved, solutionsRepo } from "@/lib/github";
 
@@ -28,6 +28,15 @@ export default async function ProblemPage({ params }: { params: Promise<{ n: str
     }
   }
   const st = STATEMENTS[p.number];
+  const ch = chapterById.get(p.chapterId)!;
+  const at = ch.problems.findIndex((x) => x.number === p.number);
+  const nextP = ch.problems[at + 1];
+  const prevP = ch.problems[at - 1];
+  const ladder = [
+    { title: "Which pattern is this?", body: `This is a "${ch.name}" problem. Clues to look for:\n- ${ch.signals.slice(0, 3).join("\n- ")}` },
+    { title: "The approach", body: p.hint },
+    { title: "The full idea and a template", body: ch.idea, code: ch.templates[0]?.code },
+  ];
 
   const description = (
     <div className="flex max-w-prose flex-col gap-4">
@@ -58,6 +67,10 @@ export default async function ProblemPage({ params }: { params: Promise<{ n: str
         <p className="leading-relaxed">{p.hint}</p>
       )}
 
+      <nav className="flex justify-between border-t border-line pt-3 text-sm">
+        {prevP ? <Link href={`/problems/${prevP.number}`} className="hover:text-blue">← {prevP.title}</Link> : <span />}
+        {nextP ? <Link href={`/problems/${nextP.number}`} className="hover:text-blue">Next: {nextP.title} →</Link> : <Link href={`/chapters/${p.chapterId}`} className="hover:text-blue">Back to the chapter →</Link>}
+      </nav>
       <p className="text-sm text-muted">
         These are short summaries. The official statement, with every edge case and constraint, is on{" "}
         <a href={leetcodeLink(p.title)} target="_blank" rel="noreferrer" className="text-blue underline underline-offset-2">
@@ -73,7 +86,9 @@ export default async function ProblemPage({ params }: { params: Promise<{ n: str
       number={p.number}
       title={p.title}
       description={description}
-      hint={p.hint}
+      ladder={ladder}
+      expected={st?.output ?? null}
+      unordered={UNORDERED.has(p.number)}
       example={EXAMPLES[p.number] ?? null}
       signedIn={!!session}
       alreadySaved={alreadySaved}

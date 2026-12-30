@@ -16,6 +16,9 @@ export default async function Home() {
     }
   }
   const total = allProblems.length;
+  // Study path: the core interview chapters first, then the rest. Next up = first problem not yet saved.
+  const path = [...allProblems].sort((a, b) => Number(!!chapters[b.chapterNumber - 1].core) - Number(!!chapters[a.chapterNumber - 1].core) || a.chapterNumber - b.chapterNumber);
+  const nextUp = path.find((p) => !solved.has(p.number)) ?? path[0];
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-14 px-4 py-12 sm:px-6">
@@ -29,11 +32,11 @@ export default async function Home() {
             every variable drawn out. One click saves it to your GitHub.
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            <Link href="/chapters/hash" className="rounded-lg bg-blue px-5 py-2.5 font-semibold text-[#0c0d12] hover:brightness-110">
-              Start with chapter 1
+            <Link href={`/problems/${nextUp.number}`} className="rounded-lg bg-blue px-5 py-2.5 font-semibold text-[#0c0d12] hover:brightness-110">
+              {solved.size ? `Next up: ${nextUp.title}` : "Start with Two Sum"}
             </Link>
-            <Link href="/problems/1" className="rounded-lg border border-line px-5 py-2.5 font-semibold hover:bg-panel2">
-              Try Two Sum
+            <Link href={`/chapters/${nextUp.chapterId}`} className="rounded-lg border border-line px-5 py-2.5 font-semibold hover:bg-panel2">
+              Read the chapter first
             </Link>
           </div>
           <div className="flex items-center gap-4 text-sm text-muted">
@@ -56,8 +59,22 @@ export default async function Home() {
         <TraceMock />
       </section>
 
+      <section aria-label="How to use this site" className="grid gap-3 sm:grid-cols-4">
+        {[
+          ["1. Learn the pattern", "Read the chapter: the words, how to spot it, the idea, a template."],
+          ["2. Try it alone", "Write your own solution first. Use the timer to practice under pressure."],
+          ["3. Watch it run", "Step through your code. If the answer is wrong, find the exact line."],
+          ["4. Save and repeat", "Save to GitHub. Redo it from memory tomorrow. Core chapters come first."],
+        ].map(([t, d]) => (
+          <div key={t} className="rounded-2xl border border-line bg-panel p-4">
+            <p className="font-semibold">{t}</p>
+            <p className="mt-1 text-sm text-muted">{d}</p>
+          </div>
+        ))}
+      </section>
+
       <section aria-label="Chapters" className="flex flex-col gap-4">
-        <h2 className="font-display text-2xl font-bold">Chapters</h2>
+        <div><h2 className="font-display text-2xl font-bold">Chapters</h2><p className="text-sm text-muted">Chapters marked Core show up in most interviews. Do those first.</p></div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {chapters.map((c) => {
             const done = c.problems.filter((p) => solved.has(p.number)).length;
@@ -72,7 +89,7 @@ export default async function Home() {
                 <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-[var(--hue)]" />
                 <div className="flex items-center justify-between">
                   <span className="font-display text-4xl font-extrabold leading-none text-[var(--hue)]">{String(c.chapter).padStart(2, "0")}</span>
-                  <span className="rounded-full bg-panel2 px-2.5 py-1 text-xs text-muted">{c.problems.length} problems</span>
+                  <span className="flex items-center gap-1.5">{c.core && <span className="rounded-full bg-[var(--hue)] px-2.5 py-1 text-xs font-semibold text-[#0c0d12]">Core</span>}<span className="rounded-full bg-panel2 px-2.5 py-1 text-xs text-muted">{c.problems.length} problems</span></span>
                 </div>
                 <h3 className="mt-2 text-xl font-bold leading-snug">{c.name}</h3>
                 <p className="line-clamp-3 text-sm text-muted">{c.analogy}</p>

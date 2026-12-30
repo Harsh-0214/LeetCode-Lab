@@ -88,3 +88,6 @@ export const STATEMENTS: Record<number, Statement> = {
   253: s("Each range is a meeting. What is the fewest number of rooms needed so none of them clash?", "intervals = [[0,30],[5,10],[15,20]]", "2"),
   14: s("Find the longest starting piece that all the strings share. Return an empty string if there is none.", 'strs = ["flower","flow","flight"]', '"fl"'),
 };
+
+/** Problems whose answer is a collection where the order does not matter. */
+export const UNORDERED = new Set([49, 15, 78, 46, 39, 90, 17, 131, 347]);

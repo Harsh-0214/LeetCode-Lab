@@ -1,14 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import InterviewTimer from "@/components/InterviewTimer";
 import Visualizer from "@/components/Visualizer";
+import { fmt, matchesExpected } from "@/lib/format";
 import type { TraceResult } from "@/lib/trace-types";
 
 type Props = {
   number: number;
   title: string;
   description: React.ReactNode;
-  hint: string;
+  ladder: { title: string; body: string; code?: string }[];
+  expected: string | null;
+  unordered: boolean;
   example: unknown[] | null;
   signedIn: boolean;
   alreadySaved: boolean;
@@ -23,7 +27,8 @@ const STARTER = `class Solution:
         pass
 `;
 
-export default function Workspace({ number, title, description, hint, example, signedIn, alreadySaved }: Props) {
+export default function Workspace({ number, title, description, ladder, expected, unordered, example, signedIn, alreadySaved }: Props) {
+  const [shown, setShown] = useState(0);
   const [left, setLeft] = useState<"description" | "hint">("description");
   const gutter = useRef<HTMLDivElement>(null);
   const storageKey = `ll:code:${number}`;
@@ -192,6 +197,13 @@ export default function Workspace({ number, title, description, hint, example, s
     </button>
   );
   const lineCount = code.split("\n").length;
+  const verdict = trace
+    ? {
+        got: trace.data.result ? fmt(trace.data.result) : trace.data.error ? "(it crashed, see the steps)" : "None",
+        want: expected,
+        ok: trace.data.result && expected ? matchesExpected(trace.data.result, expected, unordered) : null,
+      }
+    : null;
 
   return (
     <section
@@ -202,15 +214,30 @@ export default function Workspace({ number, title, description, hint, example, s
       <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-panel">
         <div className="flex border-b border-line px-2">
           {tab(left === "description", "Description", () => setLeft("description"))}
-          {tab(left === "hint", "Hint", () => setLeft("hint"))}
+          {tab(left === "hint", "Hints", () => setLeft("hint"))}
         </div>
         <div className="min-h-0 flex-1 overflow-auto p-5">
           {left === "description" ? (
             description
           ) : (
-            <div className="flex max-w-prose flex-col gap-3">
-              <p className="leading-relaxed">{hint}</p>
-              <p className="text-sm text-muted">Stuck for more than 20 minutes? Re-read the chapter, then try again tomorrow. That is how it sticks.</p>
+            <div className="flex max-w-prose flex-col gap-4">
+              <p className="text-sm text-muted">
+                Try for 10 minutes first. Then open one hint at a time. Each one gives away a little more, so stop as soon as you can continue on your own.
+              </p>
+              {ladder.slice(0, shown).map((h, k) => (
+                <div key={h.title} className="rounded-xl border border-line bg-panel2 p-4">
+                  <p className="mb-1 text-sm font-semibold">Hint {k + 1}: {h.title}</p>
+                  <p className="whitespace-pre-line text-sm leading-relaxed">{h.body}</p>
+                  {h.code && <pre className="mt-2 overflow-auto rounded-lg bg-[#10121a] p-3 font-mono text-xs">{h.code}</pre>}
+                </div>
+              ))}
+              {shown < ladder.length ? (
+                <button onClick={() => setShown(shown + 1)} className="self-start rounded-lg border border-line px-4 py-2 text-sm font-semibold hover:bg-panel2">
+                  {shown === 0 ? "Show the first hint" : `Show hint ${shown + 1}: ${ladder[shown].title}`}
+                </button>
+              ) : (
+                <p className="text-sm text-muted">That is every hint. After you solve it, rewrite the solution from memory tomorrow.</p>
+              )}
             </div>
           )}
         </div>
@@ -224,6 +251,7 @@ export default function Workspace({ number, title, description, hint, example, s
             {tab(mode === "visualize" && !!trace, "Visualize", () => setMode("visualize"), !trace)}
           </div>
           <div className="flex flex-wrap items-center gap-2 py-1.5">
+            <InterviewTimer />
             <span className="mr-1 text-xs text-muted">
               {python === "loading" && "Loading Python…"}
               {python === "ready" && "Python ready"}
@@ -330,6 +358,19 @@ export default function Workspace({ number, title, description, hint, example, s
             </div>
           ) : (
             <div className="p-4">
+              {verdict && (
+                <div className={`mb-3 rounded-xl border p-3 text-sm ${verdict.ok === true ? "border-ok" : verdict.ok === false ? "border-bad" : "border-line"}`}>
+                  <p className={`font-semibold ${verdict.ok === true ? "text-ok" : verdict.ok === false ? "text-bad" : ""}`}>
+                    {verdict.ok === true && "Matches the example answer"}
+                    {verdict.ok === false && "Does not match the example answer"}
+                    {verdict.ok === null && "Result"}
+                  </p>
+                  <p className="font-mono text-[13px]"><span className="text-muted">Your output: </span>{verdict.got}</p>
+                  {verdict.want && <p className="font-mono text-[13px]"><span className="text-muted">Expected: </span>{verdict.want}</p>}
+                  {verdict.ok === false && <p className="mt-1 text-muted">Some problems accept more than one correct answer. Step through the code to find where it goes differently from what you meant.</p>}
+                  {verdict.ok === true && <p className="mt-1 text-muted">One example is not proof. Think of an edge case (empty input, one item, repeats) and run it too.</p>}
+                </div>
+              )}
               <Visualizer code={trace.code} trace={trace.data} onEdit={() => setMode("write")} />
             </div>
           )}

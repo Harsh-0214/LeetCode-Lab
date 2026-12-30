@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { chapters, chapterById, chapterColor } from "@/lib/guide";
+import ReadyChecklist from "@/components/ReadyChecklist";
 import { getSession } from "@/lib/session";
 import { listSolved, solutionsRepo } from "@/lib/github";
 
@@ -106,7 +107,7 @@ export default async function ChapterPage({ params }: { params: Promise<{ id: st
             </Section>
 
             <Section title="You are ready for the practice problems when you can">
-              <ul className="list-disc space-y-1 pl-5 text-sm">{c.readyWhen.map((s) => <li key={s}>{s}</li>)}</ul>
+              <ReadyChecklist chapterId={c.id} items={c.readyWhen} />
             </Section>
 
             <nav className="flex justify-between border-t border-line pt-4 text-sm">

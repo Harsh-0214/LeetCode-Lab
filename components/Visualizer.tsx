@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Value from "@/components/Value";
 import type { Snap, Step, TraceResult } from "@/lib/trace-types";
+import { fmt } from "@/lib/format";
 
 type Frame = { fn: string; vars: Record<string, Snap> };
 
@@ -28,6 +29,44 @@ function previousVars(steps: Step[], i: number): Record<string, Snap> | undefine
     if (s.depth < here.depth && s.ev === "call") break;
   }
   return undefined;
+}
+
+const indent = (t: string) => t.length - t.trimStart().length;
+
+/** Plain-English caption for the line about to run, plus what the last line changed. */
+function narrate(steps: Step[], i: number, lines: string[]) {
+  const step = steps[i];
+  const src = (lines[step.line - 1] ?? "").trim();
+  const nextStep = steps[i + 1];
+  let does = "";
+  if (step.ev === "call") does = `Start running ${step.fn}.`;
+  else if (step.ev === "return") does = `${step.fn} is finished and hands back its answer.`;
+  else if (/^for\s/.test(src)) does = "Take the next item from the collection and give it a name. When there are no items left, the loop ends.";
+  else if (/^while\s/.test(src)) does = "Check the condition. If it is true, run the body again.";
+  else if (/^(if|elif)\s/.test(src)) {
+    const took = nextStep && nextStep.depth === step.depth && indent(lines[nextStep.line - 1] ?? "") > indent(lines[step.line - 1] ?? "");
+    does = nextStep ? (took ? "Check the condition. It is true, so the code inside runs." : "Check the condition. It is false, so Python skips the code inside.") : "Check the condition.";
+  } else if (/^else\b/.test(src)) does = "No earlier condition was true, so this branch runs.";
+  else if (/^return\b/.test(src)) does = "Stop here and hand back this value.";
+  else if (/^(break)\b/.test(src)) does = "Leave the loop right now.";
+  else if (/^(continue)\b/.test(src)) does = "Skip the rest of this round and go to the next item.";
+  else if (/^[\w\[\]., ]+\s*([+\-*/]|\/\/)?=[^=]/.test(src)) does = "Work out the right-hand side, then store the result in the name on the left.";
+  else if (src) does = "Run this line.";
+
+  // what changed since the previous step in the same function
+  const changes: string[] = [];
+  for (let j = i - 1; j >= 0; j--) {
+    const p = steps[j];
+    if (p.depth === step.depth && p.fn === step.fn) {
+      for (const [name, v] of Object.entries(step.vars)) {
+        const before = p.vars[name];
+        if (!before) changes.push(`${name} is now ${fmt(v)}`);
+        else if (fmt(before) !== fmt(v)) changes.push(`${name} changed from ${fmt(before)} to ${fmt(v)}`);
+      }
+      break;
+    }
+  }
+  return { src, does, changes };
 }
 
 export default function Visualizer({
@@ -89,6 +128,7 @@ export default function Visualizer({
   }
 
   const frames = stacks[i];
+  const note = narrate(steps, i, lines);
   const prev = previousVars(steps, i);
   const atEnd = i === last;
 
@@ -158,7 +198,18 @@ export default function Visualizer({
       </div>
 
       <div >
-        <div className="flex flex-wrap items-center gap-2 border border-zinc-200 bg-white p-2">
+        <div className="mb-3 rounded-xl border border-line bg-panel2 p-3 text-sm" aria-live="polite">
+          <p className="font-semibold">What is happening</p>
+          {note.src && <p className="mt-1 font-mono text-[13px] text-mark">{note.src}</p>}
+          {note.does && <p className="mt-1">{note.does}</p>}
+          {note.changes.length > 0 && (
+            <div className="mt-2 border-t border-line pt-2">
+              <p className="text-muted">The line before this one changed:</p>
+              <ul className="list-disc pl-5">{note.changes.map((c) => <li key={c} className="font-mono text-[13px]">{c}</li>)}</ul>
+            </div>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel p-2">
           <Btn label="First step" onClick={() => setI(0)}>⏮</Btn>
           <Btn label="Previous step" onClick={() => setI((x) => Math.max(x - 1, 0))}>◀</Btn>
           <Btn
