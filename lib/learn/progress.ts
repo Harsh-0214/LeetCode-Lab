@@ -1,6 +1,8 @@
 // Everything the learner has done, and the rules of the game. Plain functions: old progress in, new progress out.
-import { SECTIONS, UNITS, exerciseIndex } from "./curriculum.ts";
+import { hash } from "./author.ts";
+import { SECTIONS, UNITS, exerciseIndex, unitById } from "./curriculum.ts";
 import type { Answer, Result } from "./engine.ts";
+import type { Unit } from "./types.ts";
 
 export type Day = { xp: number; lessons: number; perfect: number; bosses: number; reviews: number; solved: number; combo: number; paid: string[] };
 export type Progress = {
@@ -13,7 +15,10 @@ export type Progress = {
   results: Result[];
   seen: string[];
   lessons: Record<string, { at: string; perfect: boolean }>;
+  /** unit -> the day its boss was first beaten */
   bosses: Record<string, string>;
+  /** unit -> the day its boss was beaten again, at least a week later */
+  rematch: Record<string, string>;
   review: Record<string, { box: number; due: string; at: string }>;
   solved: Record<string, string>;
   badges: Record<string, string>;
@@ -21,7 +26,7 @@ export type Progress = {
 
 export const empty = (): Progress => ({
   v: 1, days: {}, streak: { count: 0, best: 0, last: "", freezes: 0 }, goal: 30, sound: true, test: null, results: [], seen: [],
-  lessons: {}, bosses: {}, review: {}, solved: {}, badges: {},
+  lessons: {}, bosses: {}, rematch: {}, review: {}, solved: {}, badges: {},
 });
 
 const emptyDay = (): Day => ({ xp: 0, lessons: 0, perfect: 0, bosses: 0, reviews: 0, solved: 0, combo: 0, paid: [] });
@@ -57,12 +62,16 @@ export type UnitState = "done" | "skipped" | "open" | "locked";
 /** How far above a unit's difficulty you must score to skip it. */
 const SKIP_MARGIN = 0.5;
 
+const passes = (p: Progress, u: Unit) => p.results.some((r) => r.skills[u.skill].theta >= u.b + SKIP_MARGIN);
+/** A final is only skipped when the test showed you know every other unit of its section. */
+const testedOut = (p: Progress, u: (typeof UNITS)[number]) => (u.final ? u.section.units.every((x) => x.final || passes(p, x)) : passes(p, u));
+
 export function unitStates(p: Progress): Record<string, UnitState> {
   const out: Record<string, UnitState> = {};
   let open = p.results.length > 0;
   for (const u of UNITS) {
     if (p.bosses[u.id]) out[u.id] = "done";
-    else if (p.results.some((r) => r.skills[u.skill].theta >= u.b + SKIP_MARGIN)) out[u.id] = "skipped";
+    else if (testedOut(p, u)) out[u.id] = "skipped";
     else {
       out[u.id] = open ? "open" : "locked";
       open = false;
@@ -74,13 +83,32 @@ export const currentUnit = (p: Progress) => {
   const s = unitStates(p);
   return UNITS.find((u) => s[u.id] === "open") ?? null;
 };
-export const lessonKey = (unit: string, i: number) => `${unit}.${i}`;
+/** Made from the lesson title, so adding lessons to a unit does not move your ticks. */
+export const lessonKey = (unit: string, i: number) => keyOf(unit, unitById.get(unit)!.lessons[i].title);
+const keyOf = (unit: string, title: string) => `${unit}/${hash(title)}`;
 /** The next lesson of a unit, or its number of lessons when only the boss is left. */
 export function nextLesson(p: Progress, unitId: string) {
-  const u = UNITS.find((x) => x.id === unitId)!;
+  const u = unitById.get(unitId)!;
   const i = u.lessons.findIndex((_, k) => !p.lessons[lessonKey(unitId, k)]);
   return i === -1 ? u.lessons.length : i;
 }
+
+// ---------- Mastery: three steps per unit ----------
+export const REMATCH_DAYS = 7;
+export const SOLVE_NEEDED = 3;
+/** The day a rematch starts to count, or null while the boss is unbeaten. */
+export const rematchDay = (p: Progress, unitId: string) => (p.bosses[unitId] ? addDays(p.bosses[unitId], REMATCH_DAYS) : null);
+/** `problems` are the numbers of the LeetCode problems that belong to the unit. */
+export function mastery(p: Progress, u: Unit, state: UnitState, problems: number[]) {
+  const need = Math.min(SOLVE_NEEDED, problems.length);
+  const have = need ? problems.filter((n) => p.solved[n]).length : u.lessons.filter((_, i) => p.lessons[lessonKey(u.id, i)]).length;
+  const goal = need || u.lessons.length;
+  const learned = state === "done" || state === "skipped", applied = have >= goal, kept = !!p.rematch[u.id];
+  return { learned, applied, kept, have: Math.min(have, goal), goal, onLeetCode: need > 0, pips: Number(learned) + Number(applied) + Number(kept), mastered: learned && applied && kept };
+}
+/** Bosses that are ready for their rematch, oldest first. */
+export const rematches = (p: Progress, today: string) =>
+  UNITS.filter((u) => p.bosses[u.id] && !p.rematch[u.id] && rematchDay(p, u.id)! <= today).sort((a, b) => p.bosses[a.id].localeCompare(p.bosses[b.id]));
 
 // ---------- Spaced review ----------
 const GAPS = [1, 3, 7, 16, 35];
@@ -115,6 +143,8 @@ export const BADGES: { id: string; name: string; how: string; icon: string; got:
   { id: "first", name: "Hello, world", how: "Finish your first lesson", icon: "▶", got: (p) => Object.keys(p.lessons).length > 0 },
   { id: "boss1", name: "Bug squasher", how: "Beat a boss", icon: "⚔", got: (p) => bosses(p) >= 1 },
   { id: "boss10", name: "Exterminator", how: "Beat 10 bosses", icon: "♛", got: (p) => bosses(p) >= 10 },
+  { id: "again1", name: "Still got it", how: "Win a rematch a week later", icon: "↻", got: (p) => Object.keys(p.rematch).length >= 1 },
+  { id: "again", name: "Grandmaster", how: "Win the rematch in every unit", icon: "∞", got: (p) => UNITS.every((u) => p.rematch[u.id]) },
   { id: "s3", name: "Warming up", how: "3 day streak", icon: "3", got: (p) => p.streak.best >= 3 },
   { id: "s7", name: "Full sprint", how: "7 day streak", icon: "7", got: (p) => p.streak.best >= 7 },
   { id: "s30", name: "Uptime", how: "30 day streak", icon: "30", got: (p) => p.streak.best >= 30 },
@@ -173,6 +203,8 @@ export function finishSession(p: Progress, s: Session, today: string) {
     next.lessons = { ...p.lessons, [key]: { at: p.lessons[key]?.at ?? today, perfect: perfect || !!p.lessons[key]?.perfect } };
   }
   const beat = s.mode === "boss" && s.won && !!s.unit;
+  const again = beat && !!p.bosses[s.unit!] && rematchDay(p, s.unit!)! <= today;
+  if (again) next = { ...next, rematch: { ...p.rematch, [s.unit!]: p.rematch[s.unit!] ?? today } };
   if (beat) next = { ...next, bosses: { ...p.bosses, [s.unit!]: p.bosses[s.unit!] ?? today } };
   return credit(next, today, sessionXp(s), (d) => ({
     lessons: d.lessons + (isLesson ? 1 : 0),
@@ -219,7 +251,7 @@ export function merge(a: Progress, b: Progress): Progress {
   return {
     v: 1, days, lessons, review, results, goal: a.goal, sound: a.sound, test: a.test,
     streak: { ...later, best: Math.max(a.streak.best, b.streak.best) },
-    seen: [...new Set([...a.seen, ...b.seen])], bosses: first(a.bosses, b.bosses), solved: first(a.solved, b.solved), badges: first(a.badges, b.badges),
+    seen: [...new Set([...a.seen, ...b.seen])], bosses: first(a.bosses, b.bosses), rematch: first(a.rematch, b.rematch), solved: first(a.solved, b.solved), badges: first(a.badges, b.badges),
   };
 }
 
@@ -233,5 +265,44 @@ export function parseProgress(x: unknown): Progress | null {
     if (k === "test") { if (v && Array.isArray((v as { answers?: unknown }).answers)) out[k] = v; }
     else if (v !== undefined && v !== null && typeof v === typeof e[k] && Array.isArray(v) === Array.isArray(e[k])) out[k] = v;
   }
-  return out as unknown as Progress;
+  const p = out as unknown as Progress;
+  return { ...p, lessons: Object.fromEntries(Object.entries(p.lessons).map(([k, l]) => [renamed(k), l])) };
+}
+
+/** Lessons used to be stored by number ("vars.1"). These were the first two titles of each unit, and the third was always "Build it". */
+const OLD_TITLES: Record<string, [string, string]> = {
+  vars: ["Naming things", "Maths and types"],
+  strings: ["Positions", "Tools for text"],
+  flow: ["Decide and repeat", "While and nesting"],
+  funcs: ["In and out", "Scope and lambda"],
+  lists: ["Change and copy", "Comprehensions"],
+  dicts: ["Keys and values", "Sets and counting"],
+  bigo: ["Counting steps", "Hidden costs"],
+  hash: ["Remember what you saw", "Prefix sums"],
+  two: ["Closing in", "Fast and slow"],
+  debug: ["Read the error", "Test the edges"],
+  window: ["Grow and shrink", "Fixed size and counts"],
+  stack: ["Unfinished business", "Queues and waiting lists"],
+  bs: ["Halving", "Search the answer"],
+  git: ["Saving your work", "Scenarios at work"],
+  ll: ["Changing pointers", "Two speeds"],
+  tree: ["Depth first", "Breadth first and BSTs"],
+  heap: ["Smallest on top", "When to reach for one"],
+  bt: ["The shape", "Cutting branches"],
+  graph: ["Visiting", "Order and groups"],
+  api: ["Talking to a server", "Storing data"],
+  intervals: ["Overlap", "Scheduling"],
+  greedy: ["Local best", "Is it safe?"],
+  trie: ["Letter by letter", "Using tries"],
+  dp: ["Three questions", "Tables"],
+  conc: ["Races", "Threads, processes, async"],
+  sysd: ["Start with numbers", "Caching and failure"],
+  incident: ["The first ten minutes", "Systems that bend"],
+  scale: ["Splitting data", "Choosing under pressure"],
+  mock: ["Spot the pattern", "Under pressure"],
+};
+function renamed(key: string) {
+  const [unit, i] = key.split(".");
+  const title = [...(OLD_TITLES[unit] ?? []), "Build it"][Number(i)];
+  return i !== undefined && OLD_TITLES[unit] && title ? keyOf(unit, title) : key;
 }

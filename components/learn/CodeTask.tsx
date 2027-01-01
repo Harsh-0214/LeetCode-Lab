@@ -7,6 +7,18 @@ import { play } from "@/lib/learn/sound";
 import type { Code as CodeEx } from "@/lib/learn/types";
 import { usePython } from "@/lib/use-python";
 
+// Unfinished code is kept, so you can leave a hard task and come back to it.
+const DRAFT = "ll:code:";
+function readDraft(id: string) {
+  try { return localStorage.getItem(DRAFT + id); } catch { return null; }
+}
+function saveDraft(id: string, code: string | null) {
+  try { if (code === null) localStorage.removeItem(DRAFT + id); else localStorage.setItem(DRAFT + id, code); } catch { /* storage is full or blocked */ }
+}
+export function clearDrafts() {
+  try { Object.keys(localStorage).filter((k) => k.startsWith(DRAFT)).forEach((k) => localStorage.removeItem(k)); } catch { /* storage is blocked */ }
+}
+
 type Case = { ok: boolean; input: string; got: string; want: string };
 type Run = { error: string | null; results: Case[]; stdout: string };
 
@@ -17,7 +29,12 @@ type Run = { error: string | null; results: Case[]; stdout: string };
  */
 export default function CodeTask({ ex, exam = false, onDone }: { ex: CodeEx; exam?: boolean; onDone: (ok: boolean) => void }) {
   const { python, pyError, ask } = usePython();
-  const [code, setCode] = useState(ex.starter);
+  const [code, setCodeState] = useState(() => (exam ? ex.starter : readDraft(ex.id) ?? ex.starter));
+  const setCode = (v: string) => {
+    setCodeState(v);
+    setRun(null);
+    if (!exam) saveDraft(ex.id, v === ex.starter ? null : v);
+  };
   const [run, setRun] = useState<Run | null>(null);
   const [busy, setBusy] = useState(false);
   const [hints, setHints] = useState(0);
@@ -50,7 +67,7 @@ export default function CodeTask({ ex, exam = false, onDone }: { ex: CodeEx; exa
         <p className="mt-2 overflow-x-auto font-mono text-sm text-muted">{ex.fn}({ex.tests[0][0].map(py).join(", ")}) → {py(ex.tests[0][1])}</p>
       </div>
       <div className="overflow-hidden rounded-xl border border-line">
-        <CodeEditor value={code} onChange={(v) => { setCode(v); setRun(null); }} label={`Your code for ${ex.title}`} minLines={9} />
+        <CodeEditor value={code} onChange={setCode} label={`Your code for ${ex.title}`} minLines={9} />
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -61,6 +78,7 @@ export default function CodeTask({ ex, exam = false, onDone }: { ex: CodeEx; exa
           {python === "loading" && "Loading Python, a few seconds…"}
           {python === "failed" && `Python could not load${pyError ? ` (${pyError.slice(0, 80)})` : ""}.`}
         </span>
+        {!exam && code !== ex.starter && <button onClick={() => setCode(ex.starter)} className="ml-auto rounded-lg px-3 py-2 text-sm font-semibold text-muted hover:text-ink">Start over</button>}
         {(exam || python === "failed") && <button onClick={() => onDone(false)} className="ml-auto rounded-lg px-3 py-2 text-sm font-semibold text-muted hover:text-ink">{exam ? "I can't solve this yet" : "Skip for now"}</button>}
       </div>
 
@@ -76,6 +94,13 @@ export default function CodeTask({ ex, exam = false, onDone }: { ex: CodeEx; exa
           ))}
           {run.stdout && <pre className="overflow-x-auto rounded-xl bg-panel px-4 py-2 font-mono text-xs text-muted">Printed: {run.stdout}</pre>}
         </div>
+      )}
+
+      {!exam && passed && !showSolution && (
+        <details className="rounded-xl border border-line px-4 py-3">
+          <summary className="cursor-pointer font-semibold">Compare with our solution</summary>
+          <div className="mt-3"><Code code={ex.solution} /></div>
+        </details>
       )}
 
       {!exam && !passed && (
@@ -97,5 +122,6 @@ function py(v: unknown): string {
   if (v === true) return "True";
   if (v === false) return "False";
   if (Array.isArray(v)) return `[${v.map(py).join(", ")}]`;
+  if (v && typeof v === "object") return `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${py(x)}`).join(", ")}}`;
   return JSON.stringify(v);
 }

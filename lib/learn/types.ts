@@ -31,6 +31,8 @@ export type Unit = {
   lessons: Lesson[];
   /** chapter in data/guide.json with the matching LeetCode problems */
   chapter?: string;
+  /** The last unit of a section: its boss asks about the whole section. */
+  final?: boolean;
 };
 export type Section = { id: string; title: string; level: string; blurb: string; hue: string; units: Unit[] };
 

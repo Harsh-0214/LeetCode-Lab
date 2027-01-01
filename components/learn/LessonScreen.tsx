@@ -6,7 +6,7 @@ import Bit from "@/components/learn/Bit";
 import Player, { Shell } from "@/components/learn/Player";
 import { unitById } from "@/lib/learn/curriculum";
 import { unitStates, type Progress } from "@/lib/learn/progress";
-import { bossItems } from "@/lib/learn/session";
+import { bossHp, bossItems } from "@/lib/learn/session";
 import { useProgress } from "@/lib/learn/store";
 
 export default function LessonScreen(props: { unitId: string; step: number | "boss" }) {
@@ -43,7 +43,7 @@ function Ready({ unitId, step, p }: { unitId: string; step: number | "boss"; p: 
       key={round}
       mode={step === "boss" ? "boss" : "lesson"}
       title={step === "boss" ? u.title : u.lessons[step].title}
-      items={items} hue={u.section.hue} unit={u.id} lesson={step === "boss" ? undefined : step} bossName={u.boss}
+      items={items} hue={u.section.hue} unit={u.id} lesson={step === "boss" ? undefined : step} bossName={u.boss} bossHp={bossHp(u.id)}
       onExit={home}
       onRetry={step === "boss" ? () => { setItems(bossItems(unitId)); setRound(round + 1); } : undefined}
       exitLabel="Back to my path"

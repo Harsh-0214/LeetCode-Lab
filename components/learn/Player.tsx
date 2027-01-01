@@ -7,23 +7,24 @@ import { Ask, Bar, Code, Confetti, CountUp, Flame, Rich } from "@/components/lea
 import CodeTask from "@/components/learn/CodeTask";
 import ExerciseView, { answerText, type Draft } from "@/components/learn/Exercise";
 import { BADGES, finishSession, type Mode, type Reward } from "@/lib/learn/progress";
-import { BOSS_HEARTS, BOSS_HP, LIGHTNING_SECONDS } from "@/lib/learn/session";
+import { BOSS_HEARTS, LIGHTNING_SECONDS } from "@/lib/learn/session";
 import { play } from "@/lib/learn/sound";
 import { getProgress, setProgress, today } from "@/lib/learn/store";
 import type { Exercise } from "@/lib/learn/types";
 
 type Props = {
   mode: Mode; title: string; items: Exercise[]; hue: string;
-  unit?: string; lesson?: number; bossName?: string;
+  unit?: string; lesson?: number; bossName?: string; bossHp?: number;
   /** Leave the session. `finished` is false when it was closed early. */
   onExit: (finished: boolean) => void;
   onRetry?: () => void;
   exitLabel?: string;
 };
 
+type BossWin = "first" | "rematch" | "replay";
 const CHEERS = ["Correct!", "Nice.", "Exactly.", "You got it.", "Clean.", "That's it."];
 
-export default function Player({ mode, title, items, hue, unit, lesson, bossName, onExit, onRetry, exitLabel = "Continue" }: Props) {
+export default function Player({ mode, title, items, hue, unit, lesson, bossName, bossHp = 8, onExit, onRetry, exitLabel = "Continue" }: Props) {
   const [queue, setQueue] = useState(items);
   const [at, setAt] = useState(0);
   const [draft, setDraft] = useState<Draft>(null);
@@ -31,22 +32,23 @@ export default function Player({ mode, title, items, hue, unit, lesson, bossName
   const [marks, setMarks] = useState<{ id: string; ok: boolean }[]>([]);
   const [combo, setCombo] = useState(0);
   const [best, setBest] = useState(0);
-  const [hp, setHp] = useState(BOSS_HP);
+  const [hp, setHp] = useState(bossHp);
   const [hearts, setHearts] = useState(BOSS_HEARTS);
   const [points, setPoints] = useState(0);
   const [left, setLeft] = useState(LIGHTNING_SECONDS);
   const [started, setStarted] = useState(mode !== "boss" && mode !== "lightning");
   const [leaving, setLeaving] = useState(false);
-  const [end, setEnd] = useState<{ reward: Reward; won: boolean } | null>(null);
+  const [end, setEnd] = useState<{ reward: Reward; won: boolean; bossWin: BossWin } | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
 
   const ex = queue[at];
   const boss = mode === "boss", fast = mode === "lightning";
 
   const finish = useCallback((won: boolean, m: { id: string; ok: boolean }[], top: number) => {
-    const { p, reward } = finishSession(getProgress(), { mode, unit, lesson, marks: m, combo: top, won }, today());
+    const old = getProgress();
+    const { p, reward } = finishSession(old, { mode, unit, lesson, marks: m, combo: top, won }, today());
     setProgress(p);
-    setEnd({ reward, won });
+    setEnd({ reward, won, bossWin: !unit || !old.bosses[unit] ? "first" : p.rematch[unit] && !old.rematch[unit] ? "rematch" : "replay" });
     play(won ? "win" : "lose");
   }, [mode, unit, lesson]);
 
@@ -117,7 +119,7 @@ export default function Player({ mode, title, items, hue, unit, lesson, bossName
         <div className="m-auto flex max-w-md flex-col items-center gap-5 px-6 py-10 text-center">
           <div className="pop-in">{boss ? <BossBug hue={hue} size={150} /> : <Bit mood="happy" size={130} />}</div>
           <h1 className="text-4xl font-extrabold">{boss ? bossName : "Lightning round"}</h1>
-          <p className="text-lg text-muted">{boss ? `The boss of ${title}. Land ${BOSS_HP} right answers to win. You have ${BOSS_HEARTS} hearts.` : `${LIGHTNING_SECONDS} seconds. Answer as many as you can. Every 5 in a row makes each answer worth one point more.`}</p>
+          <p className="text-lg text-muted">{boss ? `The boss of ${title}. Land ${bossHp} right answers to win. You have ${BOSS_HEARTS} hearts.` : `${LIGHTNING_SECONDS} seconds. Answer as many as you can. Every 5 in a row makes each answer worth one point more.`}</p>
           <button autoFocus onClick={() => setStarted(true)} className="chunk w-full px-6 py-3.5 text-lg" style={{ "--c": hue } as React.CSSProperties}>{boss ? "Fight" : "Start the clock"}</button>
           <button onClick={() => onExit(false)} className="font-semibold text-muted hover:text-ink">Not now</button>
         </div>
@@ -138,7 +140,7 @@ export default function Player({ mode, title, items, hue, unit, lesson, bossName
           </>
         ) : boss ? (
           <>
-            <Bar value={hp / BOSS_HP} hue={hue} label={`${bossName} health`} className="h-4 flex-1" />
+            <Bar value={hp / bossHp} hue={hue} label={`${bossName} health`} className="h-4 flex-1" />
             <span className="flex gap-1 text-xl" aria-label={`${hearts} hearts left`}>{Array.from({ length: BOSS_HEARTS }, (_, i) => <span key={i} aria-hidden className={`transition-opacity ${i < hearts ? "text-bad" : "opacity-20 grayscale"}`}>♥</span>)}</span>
           </>
         ) : (
@@ -196,14 +198,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return <div className="fixed inset-0 z-40 flex flex-col overflow-y-auto bg-paper">{children}</div>;
 }
 
-function EndScreen({ reward, won, mode, marks, best, points, title, bossName, hue, onExit, onRetry, exitLabel }: {
-  reward: Reward; won: boolean; mode: Mode; marks: { ok: boolean }[]; best: number; points: number; title: string; bossName?: string; hue: string;
+function EndScreen({ reward, won, bossWin, mode, marks, best, points, title, bossName, hue, onExit, onRetry, exitLabel }: {
+  reward: Reward; won: boolean; bossWin: BossWin; mode: Mode; marks: { ok: boolean }[]; best: number; points: number; title: string; bossName?: string; hue: string;
   onExit: () => void; onRetry?: () => void; exitLabel: string;
 }) {
   const right = marks.filter((m) => m.ok).length;
   const perfect = marks.length > 0 && right === marks.length;
   const head = mode === "boss" ? (won ? `${bossName} is defeated!` : `${bossName} got away`) : mode === "lightning" ? `${points} points` : perfect ? "Perfect run!" : mode === "lesson" ? "Lesson complete" : "Session complete";
-  const sub = mode === "boss" ? (won ? `You finished ${title}. The next unit is open.` : "You were close. The questions you missed will come back in Review.") : mode === "lightning" ? `${right} right out of ${marks.length}.` : right < marks.length ? "What you missed will come back tomorrow in Review." : "No mistakes at all.";
+  const sub = mode === "boss" ? (won ? { first: `You finished ${title}. Come back in a week for the rematch.`, rematch: `A week later and you still know ${title}. That is mastery.`, replay: `You beat it again.` }[bossWin] : "You were close. The questions you missed will come back in Review.") : mode === "lightning" ? `${right} right out of ${marks.length}.` : right < marks.length ? "What you missed will come back tomorrow in Review." : "No mistakes at all.";
   const stats = [
     ["XP earned", <CountUp key="x" to={reward.xp + reward.bonus} />, "text-mark"],
     ["Right first time", `${marks.length ? Math.round((right / marks.length) * 100) : 0}%`, "text-ok"],

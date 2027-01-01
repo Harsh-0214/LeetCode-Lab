@@ -13,12 +13,16 @@ export function shuffle<T>(list: readonly T[], random = Math.random): T[] {
   return a;
 }
 
-export const BOSS_HP = 8;
 export const BOSS_HEARTS = 3;
 export const LIGHTNING_SECONDS = 90;
+/** Right answers needed to beat a boss. The last boss of a section takes more. */
+export const bossHp = (unitId: string) => (unitById.get(unitId)!.final ? 12 : 8);
 
-/** A boss needs 8 right answers and you may miss twice, so bring enough questions. */
-export const bossItems = (unitId: string): Graded[] => shuffle(quickItems(unitById.get(unitId)!)).slice(0, BOSS_HP + BOSS_HEARTS);
+/** You may miss twice, so bring enough questions. The last boss asks about the whole section. */
+export function bossItems(unitId: string): Graded[] {
+  const u = unitById.get(unitId)!;
+  return shuffle((u.final ? u.section.units : [u]).flatMap(quickItems)).slice(0, bossHp(unitId) + BOSS_HEARTS);
+}
 
 export const reviewItems = (p: Progress, today: string, max = 12): Exercise[] => shuffle(dueIds(p, today).slice(0, max)).map((id) => exerciseIndex.get(id)!.ex);
 
@@ -44,5 +48,5 @@ export function workoutItems(p: Progress, skill = weakestSkill(p), n = 10): Exer
 
 export const lightningItems = (p: Progress): Choice[] => {
   const pool = reached(p).flatMap((u) => quickItems(u)).filter((x): x is Choice => x.kind === "choice");
-  return shuffle(pool.length >= 10 ? pool : UNITS.slice(0, 6).flatMap((u) => quickItems(u)).filter((x): x is Choice => x.kind === "choice"));
+  return shuffle(pool.length >= 10 ? pool : UNITS.slice(0, 6).flatMap(quickItems).filter((x): x is Choice => x.kind === "choice"));
 };

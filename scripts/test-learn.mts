@@ -2,9 +2,9 @@
 // Run: node --experimental-strip-types scripts/test-learn.mts
 import { BANK } from "../data/learn/bank.ts";
 import { LEVELS, SKILLS, TEST_LENGTH, grade, guessRate, levelOf, nextItem, type Answer } from "../lib/learn/engine.ts";
-import { UNITS } from "../lib/learn/curriculum.ts";
-import { addDays, dueIds, empty, finishProblem, finishSession, finishTest, liveStreak, merge, parseProgress, questsFor, totalXp, unitStates, type Progress } from "../lib/learn/progress.ts";
-import { bossItems, reviewItems, workoutItems } from "../lib/learn/session.ts";
+import { SECTIONS, UNITS, unitById } from "../lib/learn/curriculum.ts";
+import { addDays, dueIds, empty, finishProblem, finishSession, finishTest, lessonKey, liveStreak, mastery, merge, parseProgress, questsFor, rematches, totalXp, unitStates, type Progress } from "../lib/learn/progress.ts";
+import { bossHp, bossItems, reviewItems, workoutItems } from "../lib/learn/session.ts";
 
 let fails = 0;
 const check = (name: string, ok: boolean, extra: unknown = "") => { console.log((ok ? "PASS " : "FAIL ") + name + (ok ? "" : "  " + JSON.stringify(extra))); if (!ok) fails++; };
@@ -70,18 +70,19 @@ const withResult = (theta: number, over: Partial<Record<string, number>> = {}) =
   return finishTest(empty(), r, D).p;
 };
 let p = withResult(0.5);
-check("beginner starts at unit 1", unitStates(p).vars === "open" && unitStates(p).strings === "locked");
+check("beginner starts at unit 1", unitStates(p).first === "open" && unitStates(p).vars === "locked");
 check("before the test everything is locked", Object.values(unitStates(empty())).every((s) => s === "locked"));
-p = withResult(2.5, { design: 0.5 });
-check("junior skips boot camp", UNITS.slice(0, 6).every((u) => unitStates(p)[u.id] === "skipped"), unitStates(p));
+p = withResult(2.8, { design: 0.5 });
+check("junior skips boot camp, final included", SECTIONS[0].units.every((u) => unitStates(p)[u.id] === "skipped"), unitStates(p));
 check("a weak skill is not skipped", unitStates(withResult(6, { design: 1 })).api === "open");
 check("exactly one unit is open", Object.values(unitStates(p)).filter((s) => s === "open").length === 1);
 
 // ---------- Sessions ----------
 p = withResult(0.5);
-const quick = UNITS[0].lessons[0].items.filter((x) => x.kind !== "teach").map((x) => x.id);
-const r = finishSession(p, { mode: "lesson", unit: "vars", lesson: 0, marks: quick.map((id, i) => ({ id, ok: i !== 0 })), combo: 4, won: true }, D);
-check("lesson is stored, not perfect", r.p.lessons["vars.0"]?.perfect === false);
+const start = { ...p, bosses: { first: D } };
+const quick = unitById.get("vars")!.lessons[0].items.filter((x) => x.kind !== "teach").map((x) => x.id);
+const r = finishSession(start, { mode: "lesson", unit: "vars", lesson: 0, marks: quick.map((id, i) => ({ id, ok: i !== 0 })), combo: 4, won: true }, D);
+check("lesson is stored, not perfect", r.p.lessons[lessonKey("vars", 0)]?.perfect === false);
 check("missed card is due tomorrow", dueIds(r.p, addDays(D, 1)).includes(quick[0]));
 check("nothing is due today", dueIds(r.p, D).length === 0);
 const later = addDays(D, 1);
@@ -93,9 +94,26 @@ q = finishSession(r.p, { mode: "boss", unit: "vars", marks: [], combo: 0, won: f
 check("losing to a boss does not finish the unit", unitStates(q).vars === "open");
 q = finishSession(r.p, { mode: "boss", unit: "vars", marks: [], combo: 0, won: true }, D).p;
 check("beating a boss opens the next unit", unitStates(q).vars === "done" && unitStates(q).strings === "open");
-check("every boss has enough questions", UNITS.every((u) => bossItems(u.id).length >= 10), UNITS.filter((u) => bossItems(u.id).length < 10).map((u) => u.id));
+check("every boss has enough questions", UNITS.every((u) => bossItems(u.id).length >= bossHp(u.id) + 2), UNITS.filter((u) => bossItems(u.id).length < bossHp(u.id) + 2).map((u) => u.id));
 check("workout gives 10 questions for every skill", SKILLS.every((s) => workoutItems(p, s.id).length === 10));
 check("review session is built from due cards", reviewItems(r.p, addDays(D, 40)).length === quick.length);
+
+// ---------- Mastery ----------
+const fight = (x: Progress, day: string, won = true) => finishSession(x, { mode: "boss", unit: "two", marks: [], combo: 0, won }, day).p;
+const two = unitById.get("two")!;
+let g = fight(start, D);
+check("a rematch after 6 days does not count", !fight(g, addDays(D, 6)).rematch.two && rematches(g, addDays(D, 6)).length === 0, rematches(g, addDays(D, 6)).map((u) => u.id));
+check("a rematch is offered after 7 days", rematches(g, addDays(D, 7)).some((u) => u.id === "two"));
+check("a lost rematch does not count", !fight(g, addDays(D, 7), false).rematch.two);
+g = fight(g, addDays(D, 7));
+check("a won rematch counts, and the first win keeps its date", g.rematch.two === addDays(D, 7) && g.bosses.two === D);
+check("mastery needs real problems too", !mastery(g, two, "done", [1, 2, 3, 4]).mastered && mastery({ ...g, solved: { 1: D, 2: D, 4: D } }, two, "done", [1, 2, 3, 4]).mastered);
+check("a unit without problems needs its lessons", mastery(g, two, "done", []).goal === two.lessons.length);
+check("the final of a section stays when one unit was not shown", (() => { const s = unitStates(withResult(6, { craft: 1 })); return s.final2 !== "skipped" && s.final1 === "skipped"; })());
+check("beating a skipped boss does not bring the final back", unitStates(fight(withResult(6), D)).final2 === "skipped");
+check("finals ask about the whole section", bossItems("final2").length === 15);
+const old = parseProgress({ v: 1, lessons: { "vars.1": { at: D, perfect: true }, "vars.2": { at: D, perfect: true } } })!;
+check("old lesson ticks move to the right lessons", ["Maths and types", "Build it"].every((t) => old.lessons[lessonKey("vars", unitById.get("vars")!.lessons.findIndex((l) => l.title === t))]?.perfect), old.lessons);
 
 // ---------- Streak ----------
 const play = (x: Progress, day: string) => finishSession(x, { mode: "lightning", marks: [], combo: 0, won: true }, day).p;
@@ -112,7 +130,7 @@ check("three different quests every day", Array.from({ length: 60 }, (_, i) => q
 const solved = finishProblem(p, 1, "Easy", D)!;
 check("a problem counts once", finishProblem(solved.p, 1, "Easy", D) === null && solved.reward.badges.includes("solve1"));
 const m = merge(r.p, solved.p);
-check("merge keeps both sides", !!m.lessons["vars.0"] && !!m.solved[1] && totalXp(m) >= Math.max(totalXp(r.p), totalXp(solved.p)));
+check("merge keeps both sides", !!m.lessons[lessonKey("vars", 0)] && !!m.solved[1] && totalXp(m) >= Math.max(totalXp(r.p), totalXp(solved.p)));
 const clean = (x: Progress) => JSON.stringify(Object.entries(x).sort());
 check("merging with yourself changes nothing", clean(merge(r.p, r.p)) === clean(r.p));
 check("bad saved data is refused", parseProgress("x") === null && parseProgress({ v: 2 }) === null && parseProgress({ v: 1, days: 5 })?.days !== undefined);

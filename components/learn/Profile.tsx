@@ -7,7 +7,9 @@ import Bit from "@/components/learn/Bit";
 import { Ask, CountUp } from "@/components/learn/bits";
 import { GoalPicker } from "@/components/learn/Placement";
 import { Radar, ScoreCard, SkillBars } from "@/components/learn/ResultView";
+import { clearDrafts } from "@/components/learn/CodeTask";
 import { LEVELS } from "@/lib/learn/engine";
+import { masteredCount } from "@/lib/learn/mastery";
 import { BADGES, addDays, empty, liveStreak, taken, totalXp, type Progress } from "@/lib/learn/progress";
 import { play } from "@/lib/learn/sound";
 import { setProgress, today, updateProgress, useProgress } from "@/lib/learn/store";
@@ -20,11 +22,11 @@ export default function Profile({ login, repo }: { login: string | null; repo: s
   if (!p) return <div className="grid min-h-[70dvh] place-items-center"><Bit mood="think" /></div>;
   const r = p.results.at(-1);
   const tests = taken(p);
-  const stats: [string, number][] = [["Total XP", totalXp(p)], ["Day streak", liveStreak(p, today())], ["Bosses beaten", Object.keys(p.bosses).length], ["Problems solved", Object.keys(p.solved).length]];
+  const stats: [string, number][] = [["Total XP", totalXp(p)], ["Day streak", liveStreak(p, today())], ["Units mastered", masteredCount(p)], ["Bosses beaten", Object.keys(p.bosses).length], ["Problems solved", Object.keys(p.solved).length]];
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5 px-4 py-8 sm:px-6">
       <h1 className="text-4xl font-extrabold">{login ?? "Your profile"}</h1>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {stats.map(([k, v], i) => <div key={k} className="rise-in flex flex-col-reverse rounded-2xl border border-line bg-panel p-4" style={{ "--i": i } as React.CSSProperties}><dt className="text-sm text-muted">{k}</dt><dd className="font-display text-3xl font-extrabold"><CountUp to={v} /></dd></div>)}
       </dl>
       {r && tests.length > 0 ? (
@@ -62,7 +64,7 @@ export default function Profile({ login, repo }: { login: string | null; repo: s
         </div>
         <button onClick={() => setReset(true)} className="self-start rounded-lg text-sm font-semibold text-bad underline-offset-4 hover:underline">Delete all progress in this browser</button>
       </section>
-      {reset && <Ask title="Delete everything?" body="Your level, streak, XP and badges in this browser will be gone. A backup on GitHub is not touched." yes="Delete it all" no="Keep my progress" onYes={() => { setProgress(empty()); setReset(false); }} onNo={() => setReset(false)} />}
+      {reset && <Ask title="Delete everything?" body="Your level, streak, XP and badges in this browser will be gone. A backup on GitHub is not touched." yes="Delete it all" no="Keep my progress" onYes={() => { setProgress(empty()); clearDrafts(); setReset(false); }} onNo={() => setReset(false)} />}
     </div>
   );
 }

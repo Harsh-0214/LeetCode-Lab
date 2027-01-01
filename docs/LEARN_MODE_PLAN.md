@@ -11,7 +11,7 @@ judgement. The existing problem library stays, one click away.
 | Problems (`/practice`) | The old home page: 14 chapters, 110 problems, unchanged. |
 | Placement (`/placement`) | Adaptive test over 6 skills: Python syntax, Big-O, data structures, patterns, code craft, system design. |
 | Result | Score, grade, engineer level (Trainee, Intern, Junior, Mid, Senior, Staff), one rating per skill. |
-| Path | 5 sections, 29 units. Each unit: learn, practice, build (real code), boss. |
+| Path | 5 sections, 47 units (29 in the first version, see section 4). Each unit: learn, practice, build (real code), boss. |
 | Exercises | Multiple choice, predict the output, fill the blank, put lines in order, match pairs, find the bug, write code. |
 | Game | XP, streak, daily goal, combo, quests, badges, boss fights, mascot, sound, confetti. |
 
@@ -44,7 +44,21 @@ judgement. The existing problem library stays, one click away.
 Leaderboards and friends (they need a database), gems and a shop (they add noise, not learning), and languages other
 than Python (the runner is Python only).
 
-## 4. Where things live
+## 4. Second look: is it really step by step?
+
+1. **Gaps before the first step.** Boot camp used functions and lists before teaching them. It now starts at `print`.
+2. **One coding task per unit is not practice.** The lessons had 23 and now have 206. Coding units go: idea, first
+   code, next idea, build, harder builds.
+3. **Missing topics.** Added sorting, recursion, classes, grids, bits, SQL, clean code, advanced DP, weighted graphs
+   with Union-Find, security, design case studies and technical leadership. Linked lists and trees now use real nodes.
+4. **Mixing.** Each section ends with a final: unlabelled problems, a small project, and a longer boss that asks about
+   the whole section. The test skips a final only if it skips every other unit of that section.
+5. **"Master" had no meaning.** A unit is mastered after three steps: beat the boss (or test out), solve 3 of its
+   LeetCode problems (or finish all lessons, when it has none), and beat the boss again at least 7 days later.
+6. **Long tasks.** Unfinished code is kept in the browser, and our solution can be compared after yours passes.
+7. **Adding lessons must not move old ticks.** Finished lessons are stored by title. Old numbered ones are converted.
+
+## 5. Where things live
 
 - `lib/learn/engine.ts` scoring and adaptive selection. `lib/learn/progress.ts` XP, streaks, review, merging. Both are plain functions.
 - `data/learn/*.ts` the questions. `data/learn/bank.ts` is the placement test.

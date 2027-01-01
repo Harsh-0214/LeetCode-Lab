@@ -3,6 +3,7 @@
 import { spawnSync } from "node:child_process";
 import { BANK } from "../data/learn/bank.ts";
 import { UNITS, quickItems } from "../lib/learn/curriculum.ts";
+import { bossHp, bossItems } from "../lib/learn/session.ts";
 import type { Exercise } from "../lib/learn/types.ts";
 
 const all: { where: string; ex: Exercise }[] = [
@@ -22,7 +23,13 @@ for (const { where, ex } of all) {
   if (ex.kind === "match" && (new Set(ex.pairs.map((p) => p[1])).size !== ex.pairs.length || new Set(ex.pairs.map((p) => p[0])).size !== ex.pairs.length)) problems.push(`match has two equal sides: ${label}`);
   if (ex.kind === "order" && new Set(ex.lines).size !== ex.lines.length) problems.push(`order has equal lines: ${label}`);
 }
-for (const u of UNITS) if (quickItems(u).length < 8) problems.push(`${u.id} has too few questions for a boss`);
+const CODING = new Set(["syntax", "ds", "patterns"]);
+for (const u of UNITS) {
+  if (bossItems(u.id).length < bossHp(u.id) + 2) problems.push(`${u.id} has too few questions for a boss`);
+  if (new Set(u.lessons.map((l) => l.title)).size !== u.lessons.length) problems.push(`${u.id} has two lessons with the same title, so they would share their progress`);
+  if (CODING.has(u.skill) && u.lessons.flatMap((l) => l.items).filter((x) => x.kind === "code").length < 2) problems.push(`${u.id} needs more coding tasks`);
+  if (u.lessons[0].items[0].kind !== "teach") problems.push(`${u.id} asks before it explains`);
+}
 
 const PY = `
 import sys, json, ast, io, contextlib
@@ -30,11 +37,14 @@ src = open("public/tracer.py").read()
 ns = {}
 exec(src, ns)
 bad = []
-def parses(code):
+def parses(code, bug=False):
+    if code.startswith(("SELECT", "UPDATE")): return True  # SQL
     if code.rstrip().endswith(":"): code += "\\n    pass"
     for wrap in (code, "def _f():\\n" + "\\n".join("    " + l for l in code.split("\\n")), "async def _f():\\n" + "\\n".join("    " + l for l in code.split("\\n"))):
         try:
             ast.parse(wrap); return True
+        except IndentationError:
+            if wrap is code and bug: return True  # a wrong indent can be the bug
         except SyntaxError: pass
     return False
 n = 0
@@ -55,7 +65,7 @@ for it in json.load(sys.stdin):
         if not parses(code): bad.append(f"{where}: filled code does not parse\\n{code}")
         n += 1
     elif k == "bug":
-        if not parses(ex["code"]): bad.append(f"{where}: bug code does not parse\\n{ex['code']}")
+        if not parses(ex["code"], True): bad.append(f"{where}: bug code does not parse\\n{ex['code']}")
         n += 1
     elif k == "order":
         code = "\\n".join(ex["lines"])

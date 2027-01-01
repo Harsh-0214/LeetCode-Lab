@@ -3,8 +3,9 @@
 A step-by-step path from first syntax to senior interviews, in the style of a language app.
 
 **Learn** (the home page) starts with a 32-question placement test that gives you a score, a grade and a level from
-Trainee to Staff. It then opens a path of 29 units: short lessons, coding tasks that run real Python, and a boss at the
-end of each unit. Streaks, daily quests, badges and spaced review keep it going day by day.
+Trainee to Staff. It then opens a path of 47 units: short lessons, coding tasks that run real Python, and a boss at the
+end of each unit. A unit is mastered once you beat its boss, solve 3 of its LeetCode problems, and win a rematch a week
+later. Streaks, daily quests, badges and spaced review keep it going day by day.
 
 **Problems** (`/practice`) is a textbook for 14 LeetCode patterns (110 problems). Write a Python solution, run it, and step through it line by line
 with the variables drawn on screen. Sign in with GitHub and one click commits the solution to your
