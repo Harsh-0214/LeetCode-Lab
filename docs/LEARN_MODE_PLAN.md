@@ -52,11 +52,14 @@ than Python (the runner is Python only).
 3. **Missing topics.** Added sorting, recursion, classes, grids, bits, SQL, clean code, advanced DP, weighted graphs
    with Union-Find, security, design case studies and technical leadership. Linked lists and trees now use real nodes.
 4. **Mixing.** Each section ends with a final: unlabelled problems, a small project, and a longer boss that asks about
-   the whole section. The test skips a final only if it skips every other unit of that section.
-5. **"Master" had no meaning.** A unit is mastered after three steps: beat the boss (or test out), solve 3 of its
+   the whole section.
+5. **"Master" had no meaning.** A unit is mastered after three steps: beat the boss, solve 3 of its
    LeetCode problems (or finish all lessons, when it has none), and beat the boss again at least 7 days later.
 6. **Long tasks.** Unfinished code is kept in the browser, and our solution can be compared after yours passes.
 7. **Adding lessons must not move old ticks.** Finished lessons are stored by title. Old numbered ones are converted.
+
+8. **Nothing is skipped.** This replaces point 5 of section 2. Everyone starts at lesson 1 as if brand new and goes in
+   order. Bosses open after all lessons of their unit, so nobody can jump ahead. The test is optional and only measures your level.
 
 ## 5. Where things live
 

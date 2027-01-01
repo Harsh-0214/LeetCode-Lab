@@ -2,8 +2,8 @@
 // Run: node --experimental-strip-types scripts/test-learn.mts
 import { BANK } from "../data/learn/bank.ts";
 import { LEVELS, SKILLS, TEST_LENGTH, grade, guessRate, levelOf, nextItem, type Answer } from "../lib/learn/engine.ts";
-import { SECTIONS, UNITS, unitById } from "../lib/learn/curriculum.ts";
-import { addDays, dueIds, empty, finishProblem, finishSession, finishTest, lessonKey, liveStreak, mastery, merge, parseProgress, questsFor, rematches, totalXp, unitStates, type Progress } from "../lib/learn/progress.ts";
+import { UNITS, exerciseIndex, unitById } from "../lib/learn/curriculum.ts";
+import { addDays, bossReady, dueIds, empty, finishProblem, finishSession, finishTest, lessonKey, liveStreak, mastery, merge, parseProgress, questsFor, rematches, totalXp, unitStates, type Progress } from "../lib/learn/progress.ts";
 import { bossHp, bossItems, reviewItems, workoutItems } from "../lib/learn/session.ts";
 
 let fails = 0;
@@ -72,9 +72,11 @@ const withResult = (theta: number, over: Partial<Record<string, number>> = {}) =
 let p = withResult(0.5);
 check("beginner starts at unit 1", unitStates(p).first === "open" && unitStates(p).vars === "locked");
 check("before the test everything is locked", Object.values(unitStates(empty())).every((s) => s === "locked"));
-p = withResult(2.8, { design: 0.5 });
-check("junior skips boot camp, final included", SECTIONS[0].units.every((u) => unitStates(p)[u.id] === "skipped"), unitStates(p));
-check("a weak skill is not skipped", unitStates(withResult(6, { design: 1 })).api === "open");
+p = withResult(6);
+check("a top score skips nothing", unitStates(p).first === "open" && UNITS.slice(1).every((u) => unitStates(p)[u.id] === "locked"), unitStates(p));
+check("a boss waits for its lessons", !bossReady(p, "first") && !bossReady(p, "dp"));
+const readFirst = { ...p, lessons: Object.fromEntries(unitById.get("first")!.lessons.map((_, i) => [lessonKey("first", i), { at: D, perfect: true }])) };
+check("a boss opens after its lessons", bossReady(readFirst, "first") && !bossReady(readFirst, "vars"));
 check("exactly one unit is open", Object.values(unitStates(p)).filter((s) => s === "open").length === 1);
 
 // ---------- Sessions ----------
@@ -96,6 +98,7 @@ q = finishSession(r.p, { mode: "boss", unit: "vars", marks: [], combo: 0, won: t
 check("beating a boss opens the next unit", unitStates(q).vars === "done" && unitStates(q).strings === "open");
 check("every boss has enough questions", UNITS.every((u) => bossItems(u.id).length >= bossHp(u.id) + 2), UNITS.filter((u) => bossItems(u.id).length < bossHp(u.id) + 2).map((u) => u.id));
 check("workout gives 10 questions for every skill", SKILLS.every((s) => workoutItems(p, s.id).length === 10));
+check("a beginner is only asked about units they reached", SKILLS.every((s) => workoutItems(p, s.id).every((x) => exerciseIndex.get(x.id)!.unit.id === "first")));
 check("review session is built from due cards", reviewItems(r.p, addDays(D, 40)).length === quick.length);
 
 // ---------- Mastery ----------
@@ -109,8 +112,6 @@ g = fight(g, addDays(D, 7));
 check("a won rematch counts, and the first win keeps its date", g.rematch.two === addDays(D, 7) && g.bosses.two === D);
 check("mastery needs real problems too", !mastery(g, two, "done", [1, 2, 3, 4]).mastered && mastery({ ...g, solved: { 1: D, 2: D, 4: D } }, two, "done", [1, 2, 3, 4]).mastered);
 check("a unit without problems needs its lessons", mastery(g, two, "done", []).goal === two.lessons.length);
-check("the final of a section stays when one unit was not shown", (() => { const s = unitStates(withResult(6, { craft: 1 })); return s.final2 !== "skipped" && s.final1 === "skipped"; })());
-check("beating a skipped boss does not bring the final back", unitStates(fight(withResult(6), D)).final2 === "skipped");
 check("finals ask about the whole section", bossItems("final2").length === 15);
 const old = parseProgress({ v: 1, lessons: { "vars.1": { at: D, perfect: true }, "vars.2": { at: D, perfect: true } } })!;
 check("old lesson ticks move to the right lessons", ["Maths and types", "Build it"].every((t) => old.lessons[lessonKey("vars", unitById.get("vars")!.lessons.findIndex((l) => l.title === t))]?.perfect), old.lessons);

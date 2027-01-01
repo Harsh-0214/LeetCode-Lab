@@ -5,7 +5,7 @@ import { useState } from "react";
 import Bit from "@/components/learn/Bit";
 import Player, { Shell } from "@/components/learn/Player";
 import { unitById } from "@/lib/learn/curriculum";
-import { unitStates, type Progress } from "@/lib/learn/progress";
+import { bossReady, currentUnit, unitStates, type Progress } from "@/lib/learn/progress";
 import { bossHp, bossItems } from "@/lib/learn/session";
 import { useProgress } from "@/lib/learn/store";
 
@@ -20,7 +20,7 @@ function Ready({ unitId, step, p }: { unitId: string; step: number | "boss"; p: 
   const u = unitById.get(unitId)!;
   const [round, setRound] = useState(0);
   // Decided once: finishing the lesson must not change the screen while it is open.
-  const [blocked] = useState(() => p.results.length === 0 || (step !== "boss" && unitStates(p)[unitId] === "locked"));
+  const [blocked] = useState(() => p.results.length === 0 || (step === "boss" ? !bossReady(p, unitId) : unitStates(p)[unitId] === "locked"));
   const [items, setItems] = useState(() => (step === "boss" ? bossItems(unitId) : u.lessons[step].items));
   const home = () => router.push("/");
 
@@ -30,10 +30,9 @@ function Ready({ unitId, step, p }: { unitId: string; step: number | "boss"; p: 
       <Shell>
         <div className="m-auto flex max-w-md flex-col items-center gap-5 px-6 text-center">
           <Bit mood="think" size={120} />
-          <h1 className="text-3xl font-extrabold">{fresh ? "Take the placement test first" : `${u.title} is still locked`}</h1>
-          <p className="text-muted">{fresh ? "It finds the right place for you to start." : "Finish the units before it, or beat its boss to jump straight here."}</p>
-          <button onClick={() => router.push(fresh ? "/placement" : `/learn/${u.id}/boss`)} className="chunk w-full px-6 py-3">{fresh ? "Go to the test" : `Fight ${u.boss}`}</button>
-          <button onClick={home} className="font-semibold text-muted hover:text-ink">Back to my path</button>
+          <h1 className="text-3xl font-extrabold">{fresh ? "Start at the beginning" : step === "boss" ? `${u.boss} is not ready for you` : `${u.title} is still locked`}</h1>
+          <p className="text-muted">{fresh ? "The path starts with your very first line of code." : step === "boss" ? `Finish every lesson in ${u.title} first.` : "The path goes in order, so that nothing is missing later."}</p>
+          <button onClick={home} className="chunk w-full px-6 py-3">{fresh ? "Go to the start" : `Back to ${currentUnit(p)?.title ?? "my path"}`}</button>
         </div>
       </Shell>
     );

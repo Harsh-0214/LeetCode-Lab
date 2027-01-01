@@ -11,7 +11,7 @@ import ExerciseView, { answerText, type Draft } from "@/components/learn/Exercis
 import { Rewards, Shell } from "@/components/learn/Player";
 import { Radar, ScoreCard, SkillBars } from "@/components/learn/ResultView";
 import { CODE_TASKS, LEVELS, PER_SKILL, SKILLS, TEST_LENGTH, beginnerResult, grade, guessRate, nextItem, skillName, type Answer, type Result } from "@/lib/learn/engine";
-import { currentUnit, finishTest, unitStates, type Reward } from "@/lib/learn/progress";
+import { currentUnit, finishTest, type Reward } from "@/lib/learn/progress";
 import { play } from "@/lib/learn/sound";
 import { getProgress, setProgress, today, updateProgress, useProgress } from "@/lib/learn/store";
 
@@ -69,9 +69,9 @@ export default function Placement() {
     const again = p.results.length > 0;
     return (
       <div className="mx-auto flex max-w-2xl flex-col gap-7 px-4 py-10">
-        <div className="flex items-center gap-5"><Bit mood="happy" size={104} /><h1 className="text-balance text-4xl font-extrabold leading-tight sm:text-5xl">{again ? "Promotion test" : "First, let's see what you know"}</h1></div>
+        <div className="flex items-center gap-5"><Bit mood="happy" size={104} /><h1 className="text-balance text-4xl font-extrabold leading-tight sm:text-5xl">{again ? "Promotion test" : "See where you stand"}</h1></div>
         <p className="text-lg text-muted">
-          {again ? `You are at ${LEVELS[p.results.at(-1)!.level].name}. This is the same kind of test, with mostly new questions. Your path updates with the result.` : "The test adapts to you. Right answers bring harder questions, wrong ones bring easier ones, so expect to miss some. Nobody gets everything."}
+          {again ? `You are at ${LEVELS[p.results.at(-1)!.level].name}. This is the same kind of test, with mostly new questions. Your level updates with the result, and your path stays the same.` : "The test adapts to you. Right answers bring harder questions, wrong ones bring easier ones, so expect to miss some. It measures your level and does not change your path: that always starts at lesson 1."}
         </p>
         <ul className="grid gap-3 sm:grid-cols-3">
           {[[`${QUICK} questions`, "Five for each of six skills"], [`${CODE_TASKS} coding tasks`, "Real Python, run in your browser"], ["About 25 minutes", "Stop any time, it is saved"]].map(([a, b], i) => <li key={a} className="rise-in rounded-2xl border border-line bg-panel p-4" style={{ "--i": i } as React.CSSProperties}><b className="block">{a}</b><span className="text-sm text-muted">{b}</span></li>)}
@@ -86,7 +86,7 @@ export default function Placement() {
             <h2 className="text-xl font-bold">Where are you today?</h2>
             <p className="-mt-2 text-sm text-muted">This only picks your first questions. It does not change your score.</p>
             <div className="grid gap-3 sm:grid-cols-2">{STARTS.map((s) => <button key={s.at} onClick={() => begin(s.at)} className="chunk-ghost px-5 py-4 text-left"><b className="block text-lg">{s.text}</b><span className="text-sm text-muted">{s.sub}</span></button>)}</div>
-            {!again && <button onClick={fromZero} className="mt-1 self-center rounded-lg px-3 py-2 font-semibold text-muted hover:text-ink">Skip the test and start from zero</button>}
+            {!again && <button onClick={fromZero} className="mt-1 self-center rounded-lg px-3 py-2 font-semibold text-muted hover:text-ink">No test, start at lesson 1</button>}
           </div>
         )}
       </div>
@@ -127,7 +127,7 @@ function Question({ item, onAnswer }: { item: (typeof BANK)[number]; onAnswer: (
       {ex.kind !== "code" && (
         <footer className="border-t border-line">
           <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-4 py-4">
-            <button data-own-enter onClick={() => onAnswer(false)} title="Better than a guess: it gives you a path that fits" className="chunk-ghost px-4 py-3 font-semibold">I don&apos;t know yet</button>
+            <button data-own-enter onClick={() => onAnswer(false)} title="Better than a guess: it gives you a truer level" className="chunk-ghost px-4 py-3 font-semibold">I don&apos;t know yet</button>
             <button disabled={!draft} onClick={() => onAnswer(draft!.ok)} className="chunk min-w-32 px-8 py-3 text-lg">Next</button>
           </div>
         </footer>
@@ -139,8 +139,6 @@ function Question({ item, onAnswer }: { item: (typeof BANK)[number]; onAnswer: (
 function Done({ result, reward, answers, first }: { result: Result; reward: Reward; answers: Answer[]; first: boolean }) {
   const p = useProgress()!;
   const missed = answers.filter((a) => !a.ok).map((a) => BANK.find((b) => b.ex.id === a.id)!);
-  const states = unitStates(p);
-  const skipped = Object.values(states).filter((s) => s === "skipped").length;
   const start = currentUnit(p);
   const last = p.results.at(-2);
   const before = last && last.skills.syntax.total > 0 ? last : undefined; // a skipped test is not a result to compare with
@@ -155,8 +153,7 @@ function Done({ result, reward, answers, first }: { result: Result; reward: Rewa
         <h2 className="text-2xl font-bold">Your plan</h2>
         <ul className="flex flex-col gap-2 text-[17px]">
           <li>Strongest: <b>{skillName(sorted[0].id)}</b>. Needs the most work: <b>{skillName(sorted.at(-1)!.id)}</b>.</li>
-          {skipped > 0 && <li>You tested out of <b>{skipped} units</b>. They stay open if you want to go over them.</li>}
-          {start && <li>You start at <b>{start.title}</b>, in {start.section.title}.</li>}
+          {start && <li>Your path does not change: you go through every unit in order. Next is <b>{start.title}</b>.</li>}
         </ul>
         <GoalPicker />
         <Link href="/" className="chunk px-6 py-3.5 text-center text-lg">Go to my path</Link>

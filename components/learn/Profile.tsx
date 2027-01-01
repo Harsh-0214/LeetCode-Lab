@@ -38,7 +38,7 @@ export default function Profile({ login, repo }: { login: string | null; repo: s
       <section className={`${card} flex flex-wrap items-center justify-between gap-4`}>
         <div className="min-w-52 flex-1">
           <h2 className="text-2xl font-bold">{tests.length ? "Ready to move up?" : "You have not been tested yet"}</h2>
-          <p className="text-muted">{tests.length ? "Your level only changes when you show it. Take the promotion test after a few more units." : "Find out your level and get a path that fits."}</p>
+          <p className="text-muted">{tests.length ? "Your level only changes when you show it. Take the promotion test after a few more units." : "Find out your level. It does not change your path."}</p>
           {tests.length > 1 && <ol className="mt-3 flex flex-wrap gap-2 text-sm" aria-label="Past results">{tests.slice(-6).map((t) => <li key={t.at} className="rounded-lg bg-panel2 px-3 py-1.5"><b>{t.score}</b> {LEVELS[t.level].name} <span className="text-muted">{new Date(t.at).toLocaleDateString("en", { month: "short", day: "numeric" })}</span></li>)}</ol>}
         </div>
         <Link href="/placement" className="chunk px-6 py-3">{tests.length ? "Promotion test" : "Find my level"}</Link>

@@ -37,7 +37,7 @@ export default function Review() {
       </section>
 
       {p.results.length === 0 ? (
-        <p className="rounded-3xl border border-line bg-panel p-6">Workouts open up after the <Link href="/placement" className="font-semibold text-blue underline underline-offset-4">placement test</Link>.</p>
+        <p className="rounded-3xl border border-line bg-panel p-6">Workouts open up once you <Link href="/" className="font-semibold text-blue underline underline-offset-4">start the path</Link>.</p>
       ) : (
         <div className="grid gap-5 md:grid-cols-2">
           <section className="rise-in flex flex-col gap-4 rounded-3xl border border-line bg-panel p-5 sm:p-6" style={{ "--i": 1 } as React.CSSProperties}>

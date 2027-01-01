@@ -26,7 +26,7 @@ export function bossItems(unitId: string): Graded[] {
 
 export const reviewItems = (p: Progress, today: string, max = 12): Exercise[] => shuffle(dueIds(p, today).slice(0, max)).map((id) => exerciseIndex.get(id)!.ex);
 
-/** Units you have reached: finished, skipped, or open now. */
+/** Units you have reached: finished, or open now. */
 const reached = (p: Progress) => {
   const s = unitStates(p);
   return UNITS.filter((u) => s[u.id] !== "locked");
@@ -41,12 +41,15 @@ export function weakestSkill(p: Progress): Skill {
 /** Ten questions from your weakest skill, closest to your level first. Missed questions get priority. */
 export function workoutItems(p: Progress, skill = weakestSkill(p), n = 10): Exercise[] {
   const theta = p.results.at(-1)?.skills[skill].theta ?? 1;
-  const units = UNITS.filter((u) => u.skill === skill).sort((a, b) => Math.abs(a.b - theta) - Math.abs(b.b - theta)).slice(0, 3);
-  const pool = shuffle(units.flatMap((u) => quickItems(u)));
+  const known = reached(p);
+  const units = known.filter((u) => u.skill === skill).sort((a, b) => Math.abs(a.b - theta) - Math.abs(b.b - theta)).slice(0, 3);
+  // Only units you have reached. Early on there are few, so others you have reached fill the gap.
+  const own = shuffle(units.flatMap(quickItems));
+  const pool = own.length >= n ? own : [...own, ...shuffle(known.filter((u) => !units.includes(u)).flatMap(quickItems))].slice(0, n);
   return pool.sort((a, b) => Number(p.review[b.id]?.box === 0) - Number(p.review[a.id]?.box === 0)).slice(0, n);
 }
 
 export const lightningItems = (p: Progress): Choice[] => {
   const pool = reached(p).flatMap((u) => quickItems(u)).filter((x): x is Choice => x.kind === "choice");
-  return shuffle(pool.length >= 10 ? pool : UNITS.slice(0, 6).flatMap(quickItems).filter((x): x is Choice => x.kind === "choice"));
+  return shuffle(pool.length >= 10 ? pool : UNITS.slice(0, 2).flatMap(quickItems).filter((x): x is Choice => x.kind === "choice"));
 };

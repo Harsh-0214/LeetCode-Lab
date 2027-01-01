@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import AlgoAnim from "@/components/learn/AlgoAnim";
 import Bit from "@/components/learn/Bit";
 import { Bar, Flame, Ring } from "@/components/learn/bits";
 import { RestoreButton } from "@/components/learn/Backup";
 import { SECTIONS, UNITS } from "@/lib/learn/curriculum";
-import { LEVELS } from "@/lib/learn/engine";
+import { LEVELS, beginnerResult } from "@/lib/learn/engine";
 import { masteredCount, masteryOf, problemsOf } from "@/lib/learn/mastery";
-import { currentUnit, dayOf, dueIds, lessonKey, liveStreak, nextLesson, questsFor, rematchDay, rematches, unitStates, type Progress, type UnitState } from "@/lib/learn/progress";
-import { today, useProgress } from "@/lib/learn/store";
+import { bossReady, currentUnit, dayOf, dueIds, finishTest, lessonKey, liveStreak, nextLesson, questsFor, rematchDay, rematches, unitStates, type Progress, type UnitState } from "@/lib/learn/progress";
+import { today, updateProgress, useProgress } from "@/lib/learn/store";
 import type { Section, Unit } from "@/lib/learn/types";
 
 export default function Home({ signedIn }: { signedIn: boolean }) {
@@ -20,17 +21,23 @@ export default function Home({ signedIn }: { signedIn: boolean }) {
 }
 
 function Welcome({ signedIn, resume }: { signedIn: boolean; resume: boolean }) {
+  const router = useRouter();
+  const begin = () => {
+    updateProgress((p) => finishTest(p, beginnerResult(new Date().toISOString()), today()).p);
+    router.push(`/learn/${UNITS[0].id}/1`);
+  };
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-16 px-4 py-10 sm:px-6 sm:py-16">
       <section className="grid items-center gap-10 lg:grid-cols-[1.05fr_1fr]">
         <div className="flex flex-col items-start gap-6">
           <Bit mood="happy" size={104} />
           <h1 className="text-balance text-5xl font-extrabold leading-[1.02] sm:text-7xl">Become an engineer, <span className="text-blue">a little every day.</span></h1>
-          <p className="max-w-lg text-lg text-muted">Find out your level, then follow a path from first syntax to system design. Ten minutes a day, with bosses to beat on the way.</p>
+          <p className="max-w-lg text-lg text-muted">Start from zero and follow one path, in order, from your first line of code to system design. Nothing is skipped. Ten minutes a day, with bosses to beat on the way.</p>
           <div className="flex flex-wrap items-center gap-4">
-            <Link href="/placement" className="chunk px-7 py-3.5 text-lg">{resume ? "Carry on with my test" : "Find my level"}</Link>
+            <button onClick={begin} className="chunk px-7 py-3.5 text-lg">Start at lesson 1</button>
             <Link href="/practice" className="chunk-ghost px-6 py-3.5 font-semibold">Just the LeetCode problems</Link>
           </div>
+          <p className="text-sm text-muted">Curious where you stand? <Link href="/placement" className="font-semibold text-ink underline underline-offset-4">{resume ? "Carry on with the level test" : "Take the level test"}</Link>. It is optional and does not change the path.</p>
           {signedIn && <RestoreButton />}
         </div>
         <AlgoAnim name="window" />
@@ -63,7 +70,7 @@ function Path({ p }: { p: Progress }) {
     : fight ? { href: `/learn/${todo.id}/boss`, text: `Fight ${todo.boss}` }
     : todo.chapter ? { href: `/chapters/${todo.chapter}`, text: `Solve ${todo.title} problems` }
     : { href: `/learn/${todo.id}/${Math.min(nextLesson(p, todo.id) + 1, todo.lessons.length)}`, text: `Practise ${todo.title}` };
-  const finished = Object.values(states).filter((s) => s === "done" || s === "skipped").length;
+  const finished = Object.values(states).filter((s) => s === "done").length;
   return (
     <div className="mx-auto grid max-w-6xl gap-8 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="flex min-w-0 flex-col gap-8">
@@ -127,7 +134,7 @@ function Today({ p, due }: { p: Progress; due: number }) {
 }
 
 function SectionView({ s, p, states, curId }: { s: Section; p: Progress; states: Record<string, UnitState>; curId?: string }) {
-  const ready = s.units.filter((u) => states[u.id] === "done" || states[u.id] === "skipped").length;
+  const ready = s.units.filter((u) => states[u.id] === "done").length;
   const all = ready === s.units.length;
   const here = s.units.some((u) => u.id === curId);
   const [open, setOpen] = useState(!all);
@@ -146,13 +153,13 @@ function SectionView({ s, p, states, curId }: { s: Section; p: Progress; states:
   );
 }
 
-const LABEL: Record<UnitState, string> = { done: "Boss beaten", skipped: "Tested out", open: "In progress", locked: "Locked" };
+const LABEL: Record<UnitState, string> = { done: "Boss beaten", open: "In progress", locked: "Locked" };
 
 function UnitView({ u, p, state, hue, now }: { u: Unit; p: Progress; state: UnitState; hue: string; now: boolean }) {
   const [open, setOpen] = useState(now);
-  const has = state === "done" || state === "skipped";
+  const has = state === "done";
   const m = masteryOf(p, u, state);
-  const badge = { done: "♛", skipped: "✓", open: "▶", locked: "" }[state];
+  const badge = { done: "♛", open: "▶", locked: "" }[state];
   return (
     <div className={`rounded-2xl border ${open ? "border-line bg-panel" : "border-transparent"}`}>
       <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-4 rounded-2xl px-3 py-2.5 text-left hover:bg-panel2">
@@ -179,13 +186,13 @@ function Trail({ u, p, state, hue, now }: { u: Unit; p: Progress; state: UnitSta
   const day = rematchDay(p, u.id);
   const ready = !!day && day <= today();
   const steps = [
-    { ok: m.learned, text: "Beat the boss, or test out" },
+    { ok: m.learned, text: "Beat the boss" },
     { ok: m.applied, text: m.onLeetCode ? `Solve ${m.goal} of the LeetCode problems below (${m.have}/${m.goal})` : `Finish every lesson (${m.have}/${m.goal})` },
     { ok: m.kept, text: m.kept || ready ? "Beat the boss again a week later" : day ? `Beat the boss again from ${new Date(day + "T12:00").toLocaleDateString("en", { month: "short", day: "numeric" })}` : "Beat the boss again a week after the first win" },
   ];
   const nodes: { key: string; href: string; label: string; kind: "lesson" | "boss"; done: boolean; active: boolean; off: boolean }[] = [
     ...u.lessons.map((l, i) => ({ key: l.title, href: `/learn/${u.id}/${i + 1}`, label: l.title, kind: "lesson" as const, done: !!p.lessons[lessonKey(u.id, i)], active: now && i === next, off: locked || (state === "open" && i > next) })),
-    { key: "boss", href: `/learn/${u.id}/boss`, label: u.boss, kind: "boss", done: state === "done", active: now && next === u.lessons.length, off: false },
+    { key: "boss", href: `/learn/${u.id}/boss`, label: u.boss, kind: "boss", done: state === "done", active: now && next === u.lessons.length, off: !bossReady(p, u.id) },
   ];
   return (
     <div className="px-4 pb-6 pt-2">
@@ -198,7 +205,7 @@ function Trail({ u, p, state, hue, now }: { u: Unit; p: Progress; state: UnitSta
             </span>
           );
           const text = (
-            <span className="mt-2.5 block max-w-40 text-center text-sm leading-tight"><b className={n.off ? "text-muted" : ""}>{n.label}</b><span className="block text-xs text-muted">{n.kind === "boss" ? (n.done ? (ready && !m.kept ? "Rematch ready" : "Beaten. Fight again?") : locked ? "Win to jump here" : "Win to finish the unit") : n.done ? "Done. Play again?" : n.active ? "Start here" : ""}</span></span>
+            <span className="mt-2.5 block max-w-40 text-center text-sm leading-tight"><b className={n.off ? "text-muted" : ""}>{n.label}</b><span className="block text-xs text-muted">{n.kind === "boss" ? (n.done ? (ready && !m.kept ? "Rematch ready" : "Beaten. Fight again?") : n.off ? "Finish the lessons first" : "Win to finish the unit") : n.done ? "Done. Play again?" : n.active ? "Start here" : ""}</span></span>
           );
           return (
             <li key={n.key} className="rise-in" style={{ "--i": i } as React.CSSProperties}>

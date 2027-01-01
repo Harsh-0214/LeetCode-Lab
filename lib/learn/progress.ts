@@ -58,20 +58,13 @@ function touchStreak(s: Progress["streak"], today: string): Progress["streak"] {
 }
 
 // ---------- The path ----------
-export type UnitState = "done" | "skipped" | "open" | "locked";
-/** How far above a unit's difficulty you must score to skip it. */
-const SKIP_MARGIN = 0.5;
-
-const passes = (p: Progress, u: Unit) => p.results.some((r) => r.skills[u.skill].theta >= u.b + SKIP_MARGIN);
-/** A final is only skipped when the test showed you know every other unit of its section. */
-const testedOut = (p: Progress, u: (typeof UNITS)[number]) => (u.final ? u.section.units.every((x) => x.final || passes(p, x)) : passes(p, u));
-
+export type UnitState = "done" | "open" | "locked";
+/** Everyone walks the whole path in order. A test measures your level, but never skips a unit. */
 export function unitStates(p: Progress): Record<string, UnitState> {
   const out: Record<string, UnitState> = {};
   let open = p.results.length > 0;
   for (const u of UNITS) {
     if (p.bosses[u.id]) out[u.id] = "done";
-    else if (testedOut(p, u)) out[u.id] = "skipped";
     else {
       out[u.id] = open ? "open" : "locked";
       open = false;
@@ -93,6 +86,12 @@ export function nextLesson(p: Progress, unitId: string) {
   return i === -1 ? u.lessons.length : i;
 }
 
+/** A boss waits until every lesson of its unit is finished. A beaten boss can always be fought again. */
+export const bossReady = (p: Progress, unitId: string) => {
+  const s = unitStates(p)[unitId];
+  return s === "done" || (s === "open" && nextLesson(p, unitId) === unitById.get(unitId)!.lessons.length);
+};
+
 // ---------- Mastery: three steps per unit ----------
 export const REMATCH_DAYS = 7;
 export const SOLVE_NEEDED = 3;
@@ -103,7 +102,7 @@ export function mastery(p: Progress, u: Unit, state: UnitState, problems: number
   const need = Math.min(SOLVE_NEEDED, problems.length);
   const have = need ? problems.filter((n) => p.solved[n]).length : u.lessons.filter((_, i) => p.lessons[lessonKey(u.id, i)]).length;
   const goal = need || u.lessons.length;
-  const learned = state === "done" || state === "skipped", applied = have >= goal, kept = !!p.rematch[u.id];
+  const learned = state === "done", applied = have >= goal, kept = !!p.rematch[u.id];
   return { learned, applied, kept, have: Math.min(have, goal), goal, onLeetCode: need > 0, pips: Number(learned) + Number(applied) + Number(kept), mastered: learned && applied && kept };
 }
 /** Bosses that are ready for their rematch, oldest first. */
