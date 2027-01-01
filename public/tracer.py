@@ -5,9 +5,10 @@ Runs a LeetCode-style solution and records one "step" for every line that runs,
 with a snapshot of the local variables at that moment. The website replays the
 steps as an animation.
 
-Two functions are used from JavaScript:
+Three functions are used from JavaScript:
   inspect_code(code)                  -> JSON: which function to call and its parameter names
   run_trace(code, args_json, max)     -> JSON: the list of steps, the result, and any error
+  run_tests(code, fn, cases_json)     -> JSON: pass or fail for each test case (used by the lessons)
 """
 import ast
 import io
@@ -190,3 +191,68 @@ def run_trace(code, args_json, max_steps):
         "truncated": state["truncated"],
         "entry": {"name": info["name"], "params": info["params"]},
     })
+
+
+def _plain(v):
+    """Make a result comparable with JSON: tuples become lists, sets become sorted lists."""
+    if isinstance(v, (list, tuple)):
+        return [_plain(x) for x in v]
+    if isinstance(v, (set, frozenset)):
+        return sorted((_plain(x) for x in v), key=_sort_key)
+    if isinstance(v, dict):
+        return {str(k): _plain(x) for k, x in v.items()}
+    return v
+
+
+def _same(a, b):
+    """Equal, but True is not 1 and small float errors are fine."""
+    if isinstance(a, bool) or isinstance(b, bool):
+        return a is b
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return abs(a - b) < 1e-9
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
+    return type(a) is type(b) and a == b
+
+
+def _error_text(e):
+    """The error plus the line of the student's code where it happened."""
+    if isinstance(e, SyntaxError):
+        return f"Syntax error on line {e.lineno}: {e.msg}"
+    line, tb = None, e.__traceback__
+    while tb is not None:
+        if tb.tb_frame.f_code.co_filename == "<solution>":
+            line = tb.tb_lineno
+        tb = tb.tb_next
+    return f"{type(e).__name__}: {e}" + (f" (line {line})" if line else "")
+
+
+def run_tests(code, fn, cases_json):
+    """Call fn with each [args, expected] pair. Returns JSON text."""
+    cases = json.loads(cases_json)
+    namespace = {"__name__": "__solution__"}
+    exec(_PRELUDE, namespace)
+    out = io.StringIO()
+    old_stdout = sys.stdout
+    sys.stdout = out
+    error, results = None, []
+    try:
+        try:
+            exec(compile(code, "<solution>", "exec"), namespace)
+            # The prelude also defines names such as `merge`, so look at what the student wrote.
+            defined = {n.name for n in ast.parse(code).body if isinstance(n, ast.FunctionDef)}
+            if fn not in defined:
+                error = f"Keep the function name {fn}, so the tests can find it."
+        except Exception as e:
+            error = _error_text(e)
+        if error is None:
+            for args, want in cases:
+                shown = ", ".join(repr(a) for a in args)
+                try:
+                    got = _plain(namespace[fn](*args))
+                    results.append({"ok": _same(got, want), "input": shown, "got": repr(got)[:200], "want": repr(want)[:200]})
+                except Exception as e:
+                    results.append({"ok": False, "input": shown, "got": _error_text(e), "want": repr(want)[:200]})
+    finally:
+        sys.stdout = old_stdout
+    return json.dumps({"error": error, "results": results, "stdout": out.getvalue()[:2000]})

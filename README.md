@@ -1,6 +1,12 @@
 # LeetCode Lab
 
-A textbook for 14 LeetCode patterns (110 problems). Write a Python solution, run it, and step through it line by line
+A step-by-step path from first syntax to senior interviews, in the style of a language app.
+
+**Learn** (the home page) starts with a 32-question placement test that gives you a score, a grade and a level from
+Trainee to Staff. It then opens a path of 29 units: short lessons, coding tasks that run real Python, and a boss at the
+end of each unit. Streaks, daily quests, badges and spaced review keep it going day by day.
+
+**Problems** (`/practice`) is a textbook for 14 LeetCode patterns (110 problems). Write a Python solution, run it, and step through it line by line
 with the variables drawn on screen. Sign in with GitHub and one click commits the solution to your
 `LeetCodeSolutions` repo and updates its README table.
 
@@ -11,6 +17,13 @@ with the variables drawn on screen. Sign in with GitHub and one click commits th
 - `app/api/auth/*` is GitHub OAuth by hand. The token lives in an encrypted cookie.
 - `app/api/save/route.ts` commits the solution file and the README row with the GitHub Contents API.
 
+### Learning mode
+- `lib/learn/engine.ts` is the adaptive test: it picks the next question from your answers so far and estimates your level.
+- `data/learn/*` holds the questions and lessons. `lib/learn/curriculum.ts` orders them into units.
+- `lib/learn/progress.ts` is XP, streaks, quests, badges and review dates. Progress lives in the browser; signed-in users
+  can back it up to their solutions repo from the Profile page (`app/api/progress/route.ts`).
+- `components/learn/*` is the interface. The full plan is in `docs/LEARN_MODE_PLAN.md`.
+
 ## Setup
 1. Create a GitHub OAuth App. Callback URL: `https://<your-domain>/api/auth/callback` (and `http://localhost:3000/api/auth/callback` for local).
 2. Copy `.env.example` to `.env.local` and fill it in.
@@ -18,5 +31,8 @@ with the variables drawn on screen. Sign in with GitHub and one click commits th
 
 ## Tests
 `node scripts/test-tracer.mjs` (needs `npm i`), `node --experimental-strip-types scripts/test-readme.mts`.
+
+Learning mode: `node scripts/check-content.mts` runs every code question and task and checks the answers.
+`node scripts/test-learn.mts` checks the progress rules and simulates test takers to measure the placement test.
 
 Only solutions with a plain function or a `class Solution` can be visualized. Linked-list, tree and design problems are not supported yet.

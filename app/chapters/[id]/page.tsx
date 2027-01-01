@@ -39,7 +39,7 @@ export default async function ChapterPage({ params }: { params: Promise<{ id: st
       <article className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-panel">
         <div className="relative shrink-0 border-b border-line px-6 py-5">
           <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-[var(--hue)]" />
-          <Link href="/" className="text-sm text-muted hover:text-ink">← All chapters · {c.chapter} of {chapters.length}</Link>
+          <Link href="/practice" className="text-sm text-muted hover:text-ink">← All chapters · {c.chapter} of {chapters.length}</Link>
           <h1 className="mt-1 font-display text-3xl font-extrabold text-[var(--hue)] sm:text-4xl">{c.name}</h1>
           <p className="mt-1 max-w-3xl text-muted">{c.analogy}</p>
         </div>

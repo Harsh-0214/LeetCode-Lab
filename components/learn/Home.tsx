@@ -1,0 +1,202 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import AlgoAnim from "@/components/learn/AlgoAnim";
+import Bit from "@/components/learn/Bit";
+import { Bar, Flame, Ring } from "@/components/learn/bits";
+import { RestoreButton } from "@/components/learn/Backup";
+import { chapterById } from "@/lib/guide";
+import { SECTIONS, UNITS } from "@/lib/learn/curriculum";
+import { LEVELS } from "@/lib/learn/engine";
+import { currentUnit, dayOf, dueIds, lessonKey, liveStreak, nextLesson, questsFor, unitStates, type Progress, type UnitState } from "@/lib/learn/progress";
+import { today, useProgress } from "@/lib/learn/store";
+import type { Section, Unit } from "@/lib/learn/types";
+
+export default function Home({ signedIn }: { signedIn: boolean }) {
+  const p = useProgress();
+  if (!p) return <div className="grid min-h-[70dvh] place-items-center"><Bit mood="think" /></div>;
+  return p.results.length ? <Path p={p} /> : <Welcome signedIn={signedIn} resume={!!p.test?.answers.length} />;
+}
+
+function Welcome({ signedIn, resume }: { signedIn: boolean; resume: boolean }) {
+  return (
+    <div className="mx-auto flex max-w-6xl flex-col gap-16 px-4 py-10 sm:px-6 sm:py-16">
+      <section className="grid items-center gap-10 lg:grid-cols-[1.05fr_1fr]">
+        <div className="flex flex-col items-start gap-6">
+          <Bit mood="happy" size={104} />
+          <h1 className="text-balance text-5xl font-extrabold leading-[1.02] sm:text-7xl">Become an engineer, <span className="text-blue">a little every day.</span></h1>
+          <p className="max-w-lg text-lg text-muted">Find out your level, then follow a path from first syntax to system design. Ten minutes a day, with bosses to beat on the way.</p>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/placement" className="chunk px-7 py-3.5 text-lg">{resume ? "Carry on with my test" : "Find my level"}</Link>
+            <Link href="/practice" className="chunk-ghost px-6 py-3.5 font-semibold">Just the LeetCode problems</Link>
+          </div>
+          {signedIn && <RestoreButton />}
+        </div>
+        <AlgoAnim name="window" />
+      </section>
+      <section aria-label="The path" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {SECTIONS.map((s, i) => (
+          <div key={s.id} className="rise-in flex flex-col gap-1 rounded-2xl border border-line bg-panel p-5" style={{ "--i": i } as React.CSSProperties}>
+            <span className="text-sm font-semibold" style={{ color: s.hue }}>{s.level}</span>
+            <h2 className="text-xl font-bold">{s.title}</h2>
+            <p className="text-sm text-muted">{s.blurb}</p>
+            <p className="mt-auto pt-3 text-sm">{s.units.length} units</p>
+          </div>
+        ))}
+      </section>
+    </div>
+  );
+}
+
+function Path({ p }: { p: Progress }) {
+  const states = unitStates(p);
+  const cur = currentUnit(p);
+  const step = cur ? nextLesson(p, cur.id) : 0;
+  const due = dueIds(p, today()).length;
+  const finished = Object.values(states).filter((s) => s === "done" || s === "skipped").length;
+  return (
+    <div className="mx-auto grid max-w-6xl gap-8 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="flex min-w-0 flex-col gap-8">
+        {cur ? (
+          <section className="rise-in flex items-center gap-5 rounded-3xl border p-5 sm:p-7" style={{ borderColor: cur.section.hue, background: `color-mix(in srgb, ${cur.section.hue} 12%, var(--panel))` }}>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold" style={{ color: cur.section.hue }}>Up next in {cur.title}</p>
+              <h1 className="mt-1 text-balance text-3xl font-extrabold sm:text-4xl">{step < cur.lessons.length ? cur.lessons[step].title : `Boss: ${cur.boss}`}</h1>
+              <Link href={`/learn/${cur.id}/${step < cur.lessons.length ? step + 1 : "boss"}`} className="chunk mt-5 inline-block px-8 py-3 text-lg" style={{ "--c": cur.section.hue } as React.CSSProperties}>{step < cur.lessons.length ? "Continue" : "Fight"}</Link>
+            </div>
+            <span className="hidden sm:block"><Bit mood="idle" size={120} /></span>
+          </section>
+        ) : (
+          <section className="rise-in flex items-center gap-5 rounded-3xl border border-mark bg-markbg p-6">
+            <div className="flex-1"><h1 className="text-4xl font-extrabold">You finished the path</h1><p className="mt-2 text-muted">Keep it fresh with reviews, and take on the hard problems.</p><Link href="/practice" className="chunk mt-5 inline-block px-7 py-3">Go to the problems</Link></div>
+            <Bit mood="happy" size={110} />
+          </section>
+        )}
+        <div className="lg:hidden"><Today p={p} due={due} /></div>
+        {SECTIONS.map((s) => <SectionView key={s.id} s={s} p={p} states={states} curId={cur?.id} />)}
+      </div>
+      <aside className="flex flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
+        <div className="hidden lg:block"><Today p={p} due={due} /></div>
+        <Link href="/profile" className="chunk-ghost flex items-center gap-4 p-4">
+          <Ring value={finished / UNITS.length} size={54} hue="var(--mark)"><span className="text-xs font-bold">{Math.round((finished / UNITS.length) * 100)}%</span></Ring>
+          <span><span className="block text-sm text-muted">Level</span><b className="text-lg">{LEVELS[p.results.at(-1)!.level].name}</b></span>
+        </Link>
+        <Link href="/practice" className="chunk-ghost p-4"><b className="block">All 110 problems</b><span className="text-sm text-muted">Skip the lessons and just solve</span></Link>
+      </aside>
+    </div>
+  );
+}
+
+/** Daily goal, quests and reviews in one place. */
+function Today({ p, due }: { p: Progress; due: number }) {
+  const t = today();
+  const d = dayOf(p, t);
+  const streak = liveStreak(p, t);
+  return (
+    <section aria-label="Today" className="flex flex-col gap-4 rounded-2xl border border-line bg-panel p-4">
+      <div className="flex items-center gap-4">
+        <Ring value={d.xp / p.goal} size={58} hue="var(--ok)"><Flame lit={p.streak.last === t} size={24} /></Ring>
+        <div><b className="block text-lg">{streak} day streak</b><span className="text-sm text-muted">{d.xp >= p.goal ? `Goal reached: ${d.xp} XP today` : `${d.xp} of ${p.goal} XP today`}</span>{p.streak.freezes > 0 && <span className="block text-xs text-muted">{p.streak.freezes} streak freeze{p.streak.freezes > 1 ? "s" : ""} ready</span>}</div>
+      </div>
+      <ul className="flex flex-col gap-3 border-t border-line pt-4">
+        {questsFor(p, t).map((q) => {
+          const have = Math.min(q.need, q.have(d)), done = d.paid.includes(q.id) || have >= q.need;
+          return (
+            <li key={q.id}>
+              <div className="mb-1 flex justify-between gap-3 text-sm"><span className={done ? "text-ok" : ""}>{done && "✓ "}{q.text}</span><span className="shrink-0 tabular-nums text-muted">{done ? "+10 XP" : `${have}/${q.need}`}</span></div>
+              <Bar value={have / q.need} hue={done ? "var(--ok)" : "var(--mark)"} label={q.text} className="h-2" />
+            </li>
+          );
+        })}
+      </ul>
+      {due > 0 && <Link href="/review" className="chunk px-4 py-2.5 text-center" style={{ "--c": "var(--mark)" } as React.CSSProperties}>Review {due} card{due > 1 ? "s" : ""}</Link>}
+    </section>
+  );
+}
+
+function SectionView({ s, p, states, curId }: { s: Section; p: Progress; states: Record<string, UnitState>; curId?: string }) {
+  const ready = s.units.filter((u) => states[u.id] === "done" || states[u.id] === "skipped").length;
+  const all = ready === s.units.length;
+  const here = s.units.some((u) => u.id === curId);
+  const [open, setOpen] = useState(!all);
+  return (
+    <section aria-labelledby={`s-${s.id}`}>
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-end gap-4 border-b-2 pb-3 text-left" style={{ borderColor: here || all ? s.hue : "var(--line)" }}>
+        <span className="min-w-0 flex-1">
+          <span className="text-sm font-semibold" style={{ color: s.hue }}>{s.level}</span>
+          <h2 id={`s-${s.id}`} className="text-2xl font-bold">{s.title}</h2>
+          <span className="text-sm text-muted">{s.blurb}</span>
+        </span>
+        <span className="shrink-0 text-sm tabular-nums text-muted">{ready}/{s.units.length} <span aria-hidden className={`ml-1 inline-block w-4 text-center text-lg leading-none transition-transform ${open ? "rotate-90" : ""}`}>›</span></span>
+      </button>
+      {open && <div className="mt-4 flex flex-col gap-2">{s.units.map((u) => <UnitView key={u.id} u={u} p={p} state={states[u.id]} hue={s.hue} now={u.id === curId} />)}</div>}
+    </section>
+  );
+}
+
+const LABEL: Record<UnitState, string> = { done: "Boss beaten", skipped: "Tested out", open: "In progress", locked: "Locked" };
+
+function UnitView({ u, p, state, hue, now }: { u: Unit; p: Progress; state: UnitState; hue: string; now: boolean }) {
+  const [open, setOpen] = useState(now);
+  const has = state === "done" || state === "skipped";
+  const badge = { done: "♛", skipped: "✓", open: "▶", locked: "" }[state];
+  return (
+    <div className={`rounded-2xl border ${open ? "border-line bg-panel" : "border-transparent"}`}>
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-4 rounded-2xl px-3 py-2.5 text-left hover:bg-panel2">
+        <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl text-lg font-bold" style={has || now ? { background: hue, color: "#0c0d12" } : { background: "var(--panel2)", color: "var(--muted)" }}>
+          {badge || <svg width="16" height="18" viewBox="0 0 16 18"><path d="M4 8V5a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" strokeWidth="2.2" /><rect x="1.5" y="8" width="13" height="9" rx="2.5" fill="currentColor" /></svg>}
+        </span>
+        <span className="min-w-0 flex-1"><b className={`block ${state === "locked" ? "text-muted" : ""}`}>{u.title}</b><span className="block truncate text-sm text-muted">{u.tagline}</span></span>
+        <span className="hidden shrink-0 text-xs text-muted sm:block">{LABEL[state]}</span>
+      </button>
+      {open && <Trail u={u} p={p} state={state} hue={hue} now={now} />}
+    </div>
+  );
+}
+
+// The trail swings left and right. Values are pixels from the middle.
+const SWING = [0, 62, 88, 40, -36, -84, -58];
+
+function Trail({ u, p, state, hue, now }: { u: Unit; p: Progress; state: UnitState; hue: string; now: boolean }) {
+  const next = nextLesson(p, u.id);
+  const locked = state === "locked";
+  const problems = u.chapter ? [...chapterById.get(u.chapter)!.problems].sort((a, b) => Number(!!p.solved[a.number]) - Number(!!p.solved[b.number])) : [];
+  const shown = problems.slice(0, 4);
+  const nodes: { key: string; href: string; label: string; kind: "lesson" | "boss"; done: boolean; active: boolean; off: boolean }[] = [
+    ...u.lessons.map((l, i) => ({ key: l.title, href: `/learn/${u.id}/${i + 1}`, label: l.title, kind: "lesson" as const, done: !!p.lessons[lessonKey(u.id, i)], active: now && i === next, off: locked || (state === "open" && i > next) })),
+    { key: "boss", href: `/learn/${u.id}/boss`, label: u.boss, kind: "boss", done: state === "done", active: now && next === u.lessons.length, off: false },
+  ];
+  return (
+    <div className="px-4 pb-6 pt-2">
+      <ol className="flex flex-col items-center gap-5 py-4">
+        {nodes.map((n, i) => {
+          const face = (
+            <span className={`relative grid place-items-center rounded-full font-bold ${n.kind === "boss" ? "size-[5.2rem] text-3xl" : "size-[4.4rem] text-2xl"} ${n.off ? "chunk-ghost text-muted" : n.done || n.active ? "chunk" : "chunk-ghost"}`} style={{ borderRadius: 999, ...(n.done || n.active ? { "--c": n.done ? hue : "var(--mark)" } : {}) } as React.CSSProperties}>
+              {n.active && <span aria-hidden className="halo absolute inset-0 rounded-full border-4 border-mark" />}
+              <span aria-hidden>{n.kind === "boss" ? "⚔" : n.done ? "✓" : i + 1}</span>
+            </span>
+          );
+          const text = (
+            <span className="mt-2.5 block max-w-40 text-center text-sm leading-tight"><b className={n.off ? "text-muted" : ""}>{n.label}</b><span className="block text-xs text-muted">{n.kind === "boss" ? (n.done ? "Beaten. Fight again?" : locked ? "Win to jump here" : "Win to finish the unit") : n.done ? "Done. Play again?" : n.active ? "Start here" : ""}</span></span>
+          );
+          return (
+            <li key={n.key} className="rise-in" style={{ "--i": i } as React.CSSProperties}>
+              <div style={{ transform: `translateX(${SWING[i % SWING.length]}px)` }}>
+                {n.off ? <div className="flex flex-col items-center opacity-60" aria-label={`${n.label}, locked`}>{face}{text}</div> : <Link href={n.href} className="flex flex-col items-center rounded-2xl">{face}{text}</Link>}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {shown.length > 0 && (
+        <div className="mt-2 border-t border-line pt-4">
+          <div className="mb-2 flex items-baseline justify-between"><h3 className="font-bold">Use it on LeetCode</h3><Link href={`/chapters/${u.chapter}`} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">Chapter and all {problems.length} problems</Link></div>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {shown.map((q) => <li key={q.number}><Link href={`/problems/${q.number}`} className="chunk-ghost flex h-full items-center justify-between gap-3 px-4 py-2.5 text-sm"><span>{p.solved[q.number] && <span className="text-ok">✓ </span>}{q.title}</span><span className={{ Easy: "text-ok", Medium: "text-mark", Hard: "text-bad" }[q.difficulty]}>{q.difficulty}</span></Link></li>)}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}

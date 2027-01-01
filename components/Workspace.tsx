@@ -1,15 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import CodeEditor from "@/components/CodeEditor";
 import InterviewTimer from "@/components/InterviewTimer";
 import Visualizer from "@/components/Visualizer";
 import { fmt, matchesExpected } from "@/lib/format";
-import { tokenize } from "@/lib/highlight";
+import { finishProblem, type Reward } from "@/lib/learn/progress";
+import { play } from "@/lib/learn/sound";
+import { getProgress, setProgress, today } from "@/lib/learn/store";
+import type { Difficulty } from "@/lib/guide";
 import type { TraceResult } from "@/lib/trace-types";
+import { usePython } from "@/lib/use-python";
 
 type Props = {
   number: number;
   title: string;
+  difficulty: Difficulty;
   description: React.ReactNode;
   ladder: { title: string; body: string; code?: string }[];
   expected: string | null;
@@ -20,7 +27,6 @@ type Props = {
 };
 
 type Info = { ok: true; kind: string; name: string; params: string[] } | { ok: false; error: string };
-type Pending = { resolve: (v: unknown) => void; reject: (e: Error) => void; timer?: ReturnType<typeof setTimeout> };
 
 const STARTER = `class Solution:
     def solve(self, nums):
@@ -28,18 +34,15 @@ const STARTER = `class Solution:
         pass
 `;
 
-export default function Workspace({ number, title, description, ladder, expected, unordered, example, signedIn, alreadySaved }: Props) {
+export default function Workspace({ number, title, difficulty, description, ladder, expected, unordered, example, signedIn, alreadySaved }: Props) {
   const [shown, setShown] = useState(0);
   const [left, setLeft] = useState<"description" | "hint">("description");
-  const gutter = useRef<HTMLDivElement>(null);
-  const overlay = useRef<HTMLPreElement>(null);
   const storageKey = `ll:code:${number}`;
   const [code, setCode] = useState(STARTER);
   const [mode, setMode] = useState<"write" | "visualize">("write");
   const [info, setInfo] = useState<Info | null>(null);
   const [argText, setArgText] = useState<string[]>([]);
-  const [python, setPython] = useState<"loading" | "ready" | "failed">("loading");
-  const [pyError, setPyError] = useState("");
+  const { python, pyError, ask } = usePython();
   const [running, setRunning] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [trace, setTrace] = useState<{ data: TraceResult; code: string } | null>(null);
@@ -48,9 +51,7 @@ export default function Workspace({ number, title, description, ladder, expected
     message: alreadySaved ? "A file for this problem is already in your repo." : undefined,
   });
 
-  const worker = useRef<Worker | null>(null);
-  const pending = useRef(new Map<number, Pending>());
-  const nextId = useRef(1);
+  const [reward, setReward] = useState<Reward | null>(null);
   const paramsKey = useRef("");
 
   // Load the saved draft after the first render (localStorage only exists in the browser).
@@ -58,57 +59,6 @@ export default function Workspace({ number, title, description, ladder, expected
     const saved = localStorage.getItem(storageKey);
     if (saved) setCode(saved);
   }, [storageKey]);
-
-  const startWorker = useCallback(() => {
-    worker.current?.terminate();
-    setPython("loading");
-    const w = new Worker("/pyodide-worker.js", { type: "module" });
-    w.onmessage = (e: MessageEvent) => {
-      const d = e.data;
-      if (d.type === "ready") return setPython("ready");
-      if (d.type === "load-error") {
-        setPyError(String(d.error ?? ""));
-        return setPython("failed");
-      }
-      const p = pending.current.get(d.id);
-      if (!p) return;
-      pending.current.delete(d.id);
-      if (p.timer) clearTimeout(p.timer);
-      if (d.ok) p.resolve(d.result);
-      else p.reject(new Error(d.error));
-    };
-    w.onerror = (e) => {
-      setPyError(e.message || "worker error");
-      setPython("failed");
-    };
-    worker.current = w;
-  }, []);
-
-  useEffect(() => {
-    startWorker();
-    const map = pending.current;
-    return () => {
-      worker.current?.terminate();
-      map.clear();
-    };
-  }, [startWorker]);
-
-  const ask = useCallback(
-    (message: Record<string, unknown>, timeoutMs: number) =>
-      new Promise<unknown>((resolve, reject) => {
-        const w = worker.current;
-        if (!w) return reject(new Error("Python is not ready yet."));
-        const id = nextId.current++;
-        const timer = setTimeout(() => {
-          pending.current.delete(id);
-          startWorker(); // the only way to stop code that never ends
-          reject(new Error("Stopped after 10 seconds. Is there a loop that never ends?"));
-        }, timeoutMs);
-        pending.current.set(id, { resolve, reject, timer });
-        w.postMessage({ id, ...message });
-      }),
-    [startWorker],
-  );
 
   // Work out the function name and parameters whenever the code changes.
   useEffect(() => {
@@ -138,6 +88,15 @@ export default function Workspace({ number, title, description, ladder, expected
     setSave((s) => (s.state === "saving" ? s : { state: "idle" }));
   };
 
+  /** Solving a problem here also counts in the learning path: XP, quests and the streak. */
+  function countAsSolved() {
+    const done = finishProblem(getProgress(), number, difficulty, today());
+    if (!done) return;
+    setProgress(done.p);
+    setReward(done.reward);
+    play("win");
+  }
+
   async function run() {
     setProblem(null);
     if (!info || !info.ok) {
@@ -161,6 +120,7 @@ export default function Workspace({ number, title, description, ladder, expected
       } else {
         setTrace({ data, code });
         setMode("visualize");
+        if (expected && data.result && matchesExpected(data.result, expected, unordered)) countAsSolved();
       }
     } catch (e) {
       setProblem(e instanceof Error ? e.message : "Something went wrong.");
@@ -179,6 +139,7 @@ export default function Workspace({ number, title, description, ladder, expected
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Save failed.");
+      if (!example) countAsSolved(); // linked lists, trees and classes cannot be checked here, so saving counts
       setSave({
         state: "ok",
         url: data.url,
@@ -198,7 +159,6 @@ export default function Workspace({ number, title, description, ladder, expected
       {label}
     </button>
   );
-  const lineCount = code.split("\n").length;
   const verdict = trace
     ? {
         got: trace.data.result ? fmt(trace.data.result) : trace.data.error ? "(it crashed, see the steps)" : "None",
@@ -278,6 +238,13 @@ export default function Workspace({ number, title, description, ladder, expected
         </div>
 
         <div className={`min-h-0 flex-1 ${mode === "visualize" && trace ? "flex flex-col overflow-hidden" : "overflow-auto"}`}>
+          {reward && (
+            <div role="status" className="pop-in flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-markbg px-3 py-2 text-sm">
+              <b className="text-mark">Solved! +{reward.xp + reward.bonus} XP</b>
+              <span className="text-muted">{reward.streak} day streak</span>
+              <Link href="/" className="font-semibold underline underline-offset-2">Back to your path</Link>
+            </div>
+          )}
           {(!signedIn || save.state === "ok" || save.state === "error" || problem) && (
             <div className="flex shrink-0 flex-col gap-1 border-b border-line p-3 text-sm">
               {!signedIn && (
@@ -297,56 +264,7 @@ export default function Workspace({ number, title, description, ladder, expected
 
           {mode === "write" || !trace ? (
             <div className="flex flex-col">
-              <label className="flex flex-col">
-                <span className="sr-only">Your solution in Python</span>
-                <div className="flex min-h-80 font-mono text-[13px] leading-6">
-                  <div
-                    ref={gutter}
-                    aria-hidden
-                    className="w-11 shrink-0 select-none overflow-hidden border-r border-line bg-[#1e1e1e] py-3 pr-2 text-right text-[#858585]"
-                  >
-                    {Array.from({ length: Math.max(lineCount, 14) }, (_, k) => (
-                      <div key={k}>{k + 1}</div>
-                    ))}
-                  </div>
-                  <div className="relative min-w-0 flex-1 bg-[#1e1e1e]">
-                    <pre
-                      ref={overlay}
-                      aria-hidden
-                      className="pointer-events-none absolute inset-0 m-0 overflow-hidden whitespace-pre py-3 pl-3 pr-3 text-[#d4d4d4] [font:inherit]"
-                    >
-                      {tokenize(code).map((t, k) => (
-                        <span key={k} style={t.color ? { color: t.color } : undefined}>{t.text}</span>
-                      ))}
-                      {"\n "}
-                    </pre>
-                    <textarea
-                      value={code}
-                      onChange={(e) => onCode(e.target.value)}
-                      onScroll={(e) => {
-                        if (gutter.current) gutter.current.scrollTop = e.currentTarget.scrollTop;
-                        if (overlay.current) {
-                          overlay.current.scrollTop = e.currentTarget.scrollTop;
-                          overlay.current.scrollLeft = e.currentTarget.scrollLeft;
-                        }
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Tab" && !e.shiftKey) {
-                          e.preventDefault();
-                          const t = e.currentTarget;
-                          const { selectionStart: a, selectionEnd: b } = t;
-                          onCode(t.value.slice(0, a) + "    " + t.value.slice(b));
-                          requestAnimationFrame(() => t.setSelectionRange(a + 4, a + 4));
-                        }
-                      }}
-                      spellCheck={false}
-                      wrap="off"
-                      rows={Math.max(lineCount, 14)}
-                      className="relative block w-full min-w-0 resize-none overflow-auto whitespace-pre bg-transparent py-3 pl-3 pr-3 text-transparent caret-white outline-none selection:bg-[#264f78]"
-                    />
-                  </div>
-                </div>
-              </label>
+              <CodeEditor value={code} onChange={onCode} label="Your solution in Python" />
 
               <div className="border-t border-line p-4">
                 <h3 className="mb-2 text-sm font-semibold">Test input</h3>

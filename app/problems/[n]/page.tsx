@@ -85,6 +85,7 @@ export default async function ProblemPage({ params }: { params: Promise<{ n: str
     <Workspace
       number={p.number}
       title={p.title}
+      difficulty={p.difficulty}
       description={description}
       ladder={ladder}
       expected={st?.output ?? null}

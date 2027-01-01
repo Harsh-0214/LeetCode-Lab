@@ -26,6 +26,12 @@ self.onmessage = async (event) => {
       self.postMessage({ id, ok: true, result: JSON.parse(py.runPython("inspect_code(USER_CODE)")) });
       return;
     }
+    if (kind === "test") {
+      py.globals.set("FN", event.data.fn);
+      py.globals.set("CASES_JSON", event.data.casesJson);
+      self.postMessage({ id, ok: true, result: JSON.parse(py.runPython("run_tests(USER_CODE, FN, CASES_JSON)")) });
+      return;
+    }
     py.globals.set("ARGS_JSON", argsJson);
     py.globals.set("MAX_STEPS", maxSteps);
     const out = py.runPython("run_trace(USER_CODE, ARGS_JSON, MAX_STEPS)");
