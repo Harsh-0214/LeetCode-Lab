@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { chapters, chapterById, chapterColor } from "@/lib/guide";
 import ReadyChecklist from "@/components/ReadyChecklist";
 import { getSession } from "@/lib/session";
-import { listSolved, solutionsRepo } from "@/lib/github";
+import { solvedBy } from "@/lib/site-store";
 
 export function generateStaticParams() {
   return chapters.map((c) => ({ id: c.id }));
@@ -20,7 +20,7 @@ export default async function ChapterPage({ params }: { params: Promise<{ id: st
   let solved = new Set<number>();
   if (session) {
     try {
-      solved = await listSolved(session.token, process.env.SOLUTIONS_OWNER || session.login, solutionsRepo());
+      solved = await solvedBy(session);
     } catch {
       /* progress is optional */
     }

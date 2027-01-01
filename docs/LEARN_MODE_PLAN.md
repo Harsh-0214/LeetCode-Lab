@@ -32,8 +32,8 @@ judgement. The existing problem library stays, one click away.
    XP never raises your level, only demonstrated skill does.
 9. **Hearts are punishing.** Lessons have no lives: missed questions come back at the end. Only bosses have hearts.
 10. **Streaks break on sick days.** A streak freeze is earned every 7 days (2 at most) and used automatically.
-11. **Losing progress.** It lives in the browser. Signed-in users can back up to their solutions repo and restore on
-    another device. It is a button, not a silent commit per lesson. Merging never loses progress.
+11. **Losing progress.** It lives in the browser. For signed-in users it is also saved to their account after
+    each lesson, and comes back on any device. Merging never loses progress.
 12. **The two halves must connect.** Path units link to their real LeetCode problems, and solving one there gives XP.
 13. **Wrong content teaches wrong things.** A script runs every code snippet in real Python and compares the answers.
 14. **Animations should teach.** Lessons show algorithms moving (pointers, windows, stacks, trees, graphs), steppable.

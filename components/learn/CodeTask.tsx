@@ -3,20 +3,21 @@
 import { useState } from "react";
 import CodeEditor from "@/components/CodeEditor";
 import { Code, Rich } from "@/components/learn/bits";
+import { own } from "@/lib/account";
 import { play } from "@/lib/learn/sound";
 import type { Code as CodeEx } from "@/lib/learn/types";
 import { usePython } from "@/lib/use-python";
 
 // Unfinished code is kept, so you can leave a hard task and come back to it.
-const DRAFT = "ll:code:";
+const DRAFT = "ll:task:";
 function readDraft(id: string) {
-  try { return localStorage.getItem(DRAFT + id); } catch { return null; }
+  try { return localStorage.getItem(own(DRAFT + id)); } catch { return null; }
 }
 function saveDraft(id: string, code: string | null) {
-  try { if (code === null) localStorage.removeItem(DRAFT + id); else localStorage.setItem(DRAFT + id, code); } catch { /* storage is full or blocked */ }
+  try { if (code === null) localStorage.removeItem(own(DRAFT + id)); else localStorage.setItem(own(DRAFT + id), code); } catch { /* storage is full or blocked */ }
 }
 export function clearDrafts() {
-  try { Object.keys(localStorage).filter((k) => k.startsWith(DRAFT)).forEach((k) => localStorage.removeItem(k)); } catch { /* storage is blocked */ }
+  try { Object.keys(localStorage).filter((k) => k.startsWith(own(DRAFT))).forEach((k) => localStorage.removeItem(k)); } catch { /* storage is blocked */ }
 }
 
 type Case = { ok: boolean; input: string; got: string; want: string };

@@ -1,42 +1,34 @@
+import { failed, json, signedIn } from "@/lib/api";
+import { getFile, solutionsRepo } from "@/lib/github";
 import { parseProgress } from "@/lib/learn/progress";
-import { GitHubError, getFile, putFile, solutionsRepo } from "@/lib/github";
-import { getSession } from "@/lib/session";
+import { isOwner, type Session } from "@/lib/session";
+import { readProgress, writeProgress } from "@/lib/site-store";
 
-const PATH = "leetcode-lab-progress.json";
-const json = (body: unknown, status = 200) => Response.json(body, { status });
-
-function failed(e: unknown, owner: string) {
-  if (e instanceof GitHubError) return json({ error: e.message + (e.status === 404 ? ` Could not find the repo ${owner}/${solutionsRepo()}.` : "") }, 502);
-  return json({ error: "Something went wrong." }, 500);
+/** The owner's backups used to be a file in the solutions repo. It is copied to the site the first time. */
+async function oldBackup(s: Session) {
+  if (!isOwner(s.login)) return null;
+  const file = await getFile(s.token, s.login, solutionsRepo(), "leetcode-lab-progress.json");
+  if (file) await writeProgress(s.id, file.content);
+  return file?.content ?? null;
 }
 
-/** The learning progress saved in the student's solutions repo, or null. */
-export async function GET() {
-  const session = await getSession();
-  if (!session) return json({ error: "Sign in with GitHub first." }, 401);
-  const owner = process.env.SOLUTIONS_OWNER || session.login;
+/** The learning progress saved for the signed-in person, or null. */
+export async function GET(request: Request) {
+  const s = await signedIn(request);
+  if (s instanceof Response) return s;
   try {
-    const file = await getFile(session.token, owner, solutionsRepo(), PATH);
-    if (!file) return json({ progress: null });
-    try {
-      return json({ progress: JSON.parse(file.content) });
-    } catch {
-      return json({ error: `${PATH} in your repo is not valid JSON.` }, 502);
-    }
+    const text = (await readProgress(s.id)) ?? (await oldBackup(s));
+    return json({ progress: text ? JSON.parse(text) : null });
   } catch (e) {
-    return failed(e, owner);
+    return failed(e);
   }
 }
 
 export async function PUT(request: Request) {
-  // Only accept requests that come from this site (a simple CSRF guard).
-  const origin = request.headers.get("origin");
-  if (origin && new URL(origin).host !== new URL(request.url).host) return json({ error: "Bad origin" }, 403);
-  const session = await getSession();
-  if (!session) return json({ error: "Sign in with GitHub first." }, 401);
-
+  const s = await signedIn(request);
+  if (s instanceof Response) return s;
   const text = await request.text();
-  if (text.length > 800_000) return json({ error: "That progress file is too large." }, 413);
+  if (text.length > 800_000) return json({ error: "That progress is too large to save." }, 413);
   let progress;
   try {
     progress = parseProgress(JSON.parse(text));
@@ -44,13 +36,10 @@ export async function PUT(request: Request) {
     progress = null;
   }
   if (!progress) return json({ error: "Invalid progress data." }, 400);
-
-  const owner = process.env.SOLUTIONS_OWNER || session.login;
   try {
-    const old = await getFile(session.token, owner, solutionsRepo(), PATH);
-    await putFile(session.token, owner, solutionsRepo(), PATH, JSON.stringify(progress, null, 1) + "\n", "Back up LeetCode Lab progress", old?.sha);
+    await writeProgress(s.id, JSON.stringify(progress));
     return json({ ok: true });
   } catch (e) {
-    return failed(e, owner);
+    return failed(e);
   }
 }

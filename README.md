@@ -8,27 +8,35 @@ short lessons, coding tasks that run real Python, and a boss at the end. A unit 
 later. Streaks, daily quests, badges and spaced review keep it going day by day.
 
 **Problems** (`/practice`) is a textbook for 14 LeetCode patterns (110 problems). Write a Python solution, run it, and step through it line by line
-with the variables drawn on screen. Sign in with GitHub and one click commits the solution to your
-`LeetCodeSolutions` repo and updates its README table.
+with the variables drawn on screen. Sign in and one click saves the solution. For the owner that is a
+commit to the `LeetCodeSolutions` repo and a new row in its README table.
 
 ## How it works
 - `public/tracer.py` runs your code with `sys.settrace` and records every line plus a snapshot of the variables.
 - `public/pyodide-worker.js` runs Python in the browser (Pyodide) in a Web Worker, so an endless loop cannot freeze the page.
 - `components/Visualizer.tsx` replays the recorded steps (play, pause, slider, arrow keys).
-- `app/api/auth/*` is GitHub OAuth by hand. The token lives in an encrypted cookie.
-- `app/api/save/route.ts` commits the solution file and the README row with the GitHub Contents API.
+- `app/api/auth/*` is GitHub OAuth by hand. The session is an encrypted cookie.
+- `app/api/save/route.ts` saves a solution: to the site, or to GitHub for the owner.
 
 ### Learning mode
 - `lib/learn/engine.ts` is the adaptive test: it picks the next question from your answers so far and estimates your level.
 - `data/learn/*` holds the questions and lessons. `lib/learn/curriculum.ts` orders them into units.
-- `lib/learn/progress.ts` is XP, streaks, quests, badges and review dates. Progress lives in the browser; signed-in users
-  can back it up to their solutions repo from the Profile page (`app/api/progress/route.ts`).
+- `lib/learn/progress.ts` is XP, streaks, quests, badges and review dates. Progress lives in the browser; `lib/learn/sync.ts`
+  also saves it to the signed-in person's account (`app/api/progress/route.ts`).
+- `lib/account.ts` keeps accounts apart when several people share a browser.
 - `components/learn/*` is the interface. The full plan is in `docs/LEARN_MODE_PLAN.md`.
+
+## Accounts
+Anyone with a GitHub account can sign in. GitHub only tells the site their public name and picture. Progress and
+solutions are saved on the site (`lib/site-store.ts`, a Redis database), filed under the GitHub user id.
+`SOLUTIONS_OWNER` is the exception: that one person is also asked for repo access, and their solutions are committed to
+`SOLUTIONS_REPO`. Without a database everything still works, but progress stays in the browser.
 
 ## Setup
 1. Create a GitHub OAuth App. Callback URL: `https://<your-domain>/api/auth/callback` (and `http://localhost:3000/api/auth/callback` for local).
-2. Copy `.env.example` to `.env.local` and fill it in.
-3. `npm install` then `npm run dev`.
+2. Create an Upstash Redis database (on Vercel: Storage, then connect it to the project).
+3. Copy `.env.example` to `.env.local` and fill it in.
+4. `npm install` then `npm run dev`.
 
 ## Tests
 `node scripts/test-tracer.mjs` (needs `npm i`), `node --experimental-strip-types scripts/test-readme.mts`.

@@ -4,8 +4,8 @@ import Workspace from "@/components/Workspace";
 import { EXAMPLES } from "@/data/examples";
 import { STATEMENTS, UNORDERED } from "@/data/statements";
 import { allProblems, chapterById, leetcodeLink, problemByNumber, repoPath } from "@/lib/guide";
-import { getSession } from "@/lib/session";
-import { listSolved, solutionsRepo } from "@/lib/github";
+import { getSession, isOwner } from "@/lib/session";
+import { readCode, solvedBy } from "@/lib/site-store";
 
 export function generateStaticParams() {
   return allProblems.map((p) => ({ n: String(p.number) }));
@@ -19,10 +19,13 @@ export default async function ProblemPage({ params }: { params: Promise<{ n: str
   if (!p) notFound();
 
   const session = await getSession();
+  const owner = !!session && isOwner(session.login);
   let alreadySaved = false;
+  let savedCode: string | null = null;
   if (session) {
     try {
-      alreadySaved = (await listSolved(session.token, process.env.SOLUTIONS_OWNER || session.login, solutionsRepo())).has(p.number);
+      if (owner) alreadySaved = (await solvedBy(session)).has(p.number);
+      else alreadySaved = (savedCode = await readCode(session.id, p.number)) !== null;
     } catch {
       /* optional */
     }
@@ -76,7 +79,7 @@ export default async function ProblemPage({ params }: { params: Promise<{ n: str
         <a href={leetcodeLink(p.title)} target="_blank" rel="noreferrer" className="text-blue underline underline-offset-2">
           LeetCode
         </a>
-        . Your solution saves to <code className="font-mono text-xs">{repoPath(p)}</code>.
+        .{owner && <> Your solution saves to <code className="font-mono text-xs">{repoPath(p)}</code>.</>}
       </p>
     </div>
   );
@@ -92,7 +95,9 @@ export default async function ProblemPage({ params }: { params: Promise<{ n: str
       unordered={UNORDERED.has(p.number)}
       example={EXAMPLES[p.number] ?? null}
       signedIn={!!session}
+      toRepo={owner}
       alreadySaved={alreadySaved}
+      savedCode={savedCode}
     />
   );
 }

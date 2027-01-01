@@ -27,9 +27,9 @@ export default async function Header() {
               <a href="/api/auth/logout" className="text-muted underline-offset-2 hover:text-ink hover:underline">Sign out</a>
             </div>
           ) : (
-            <a href="/api/auth/login" className="rounded-lg bg-blue px-3.5 py-1.5 font-semibold text-[#0c0d12] hover:brightness-110">
+            <Link href="/signin" className="rounded-lg bg-blue px-3.5 py-1.5 font-semibold text-[#0c0d12] hover:brightness-110">
               Sign in<span className="hidden md:inline"> with GitHub</span>
-            </a>
+            </Link>
           )}
         </div>
       </div>

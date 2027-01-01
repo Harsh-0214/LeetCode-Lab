@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { own } from "@/lib/account";
 
 export default function ReadyChecklist({ chapterId, items }: { chapterId: string; items: string[] }) {
   const key = `ll:ready:${chapterId}`;
@@ -8,7 +9,7 @@ export default function ReadyChecklist({ chapterId, items }: { chapterId: string
 
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(key) ?? "null");
+      const saved = JSON.parse(localStorage.getItem(own(key)) ?? "null");
       if (Array.isArray(saved) && saved.length === items.length) setChecked(saved);
     } catch {
       /* ignore */
@@ -19,7 +20,7 @@ export default function ReadyChecklist({ chapterId, items }: { chapterId: string
     const next = checked.map((c, j) => (j === i ? !c : c));
     setChecked(next);
     try {
-      localStorage.setItem(key, JSON.stringify(next));
+      localStorage.setItem(own(key), JSON.stringify(next));
     } catch {
       /* ignore */
     }

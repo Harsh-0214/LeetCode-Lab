@@ -1,23 +1,12 @@
-import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
-import { STATE_COOKIE, cookieOptions } from "@/lib/session";
+import { toGitHub } from "@/lib/oauth";
 
 // Step 1 of "Sign in with GitHub": send the user to GitHub to approve access.
 export async function GET(request: Request) {
-  const clientId = process.env.GITHUB_CLIENT_ID;
-  if (!clientId) {
-    return new Response("GITHUB_CLIENT_ID is not set. See the README for setup.", { status: 500 });
+  const here = new URL(request.url);
+  if (!process.env.GITHUB_CLIENT_ID || !process.env.GITHUB_CLIENT_SECRET || !process.env.AUTH_SECRET) {
+    console.error("Sign-in is not set up: GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and AUTH_SECRET are all needed.");
+    return NextResponse.redirect(new URL("/signin?error=setup", here.origin));
   }
-  const origin = new URL(request.url).origin;
-  const state = randomBytes(16).toString("hex"); // proves the callback is from our own request
-
-  const url = new URL("https://github.com/login/oauth/authorize");
-  url.searchParams.set("client_id", clientId);
-  url.searchParams.set("redirect_uri", `${origin}/api/auth/callback`);
-  url.searchParams.set("scope", "repo"); // lets the app commit to your solutions repo
-  url.searchParams.set("state", state);
-
-  const response = NextResponse.redirect(url);
-  response.cookies.set(STATE_COOKIE, state, { ...cookieOptions, maxAge: 600 });
-  return response;
+  return toGitHub(here.origin, here.searchParams.get("next") ?? "/");
 }

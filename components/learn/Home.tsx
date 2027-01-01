@@ -6,7 +6,6 @@ import { useState } from "react";
 import AlgoAnim from "@/components/learn/AlgoAnim";
 import Bit from "@/components/learn/Bit";
 import { Bar, Flame, Ring } from "@/components/learn/bits";
-import { RestoreButton } from "@/components/learn/Backup";
 import { SECTIONS, UNITS } from "@/lib/learn/curriculum";
 import { LEVELS, beginnerResult } from "@/lib/learn/engine";
 import { masteredCount, masteryOf, problemsOf } from "@/lib/learn/mastery";
@@ -38,7 +37,7 @@ function Welcome({ signedIn, resume }: { signedIn: boolean; resume: boolean }) {
             <Link href="/practice" className="chunk-ghost px-6 py-3.5 font-semibold">Just the LeetCode problems</Link>
           </div>
           <p className="text-sm text-muted">Curious where you stand? <Link href="/placement" className="font-semibold text-ink underline underline-offset-4">{resume ? "Carry on with the level test" : "Take the level test"}</Link>. It is optional and does not change the path.</p>
-          {signedIn && <RestoreButton />}
+          {!signedIn && <p className="text-sm text-muted">Already started on another device? <Link href="/signin" className="font-semibold text-ink underline underline-offset-4">Sign in</Link> and it comes back.</p>}
         </div>
         <AlgoAnim name="window" />
       </section>

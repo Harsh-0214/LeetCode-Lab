@@ -134,6 +134,8 @@ const m = merge(r.p, solved.p);
 check("merge keeps both sides", !!m.lessons[lessonKey("vars", 0)] && !!m.solved[1] && totalXp(m) >= Math.max(totalXp(r.p), totalXp(solved.p)));
 const clean = (x: Progress) => JSON.stringify(Object.entries(x).sort());
 check("merging with yourself changes nothing", clean(merge(r.p, r.p)) === clean(r.p));
+const wiped = { ...empty(), born: "2027-01-01T00:00:00Z" };
+check("deleting everything wins over an older copy, from either side", merge(wiped, m).results.length === 0 && merge(m, wiped).born === wiped.born && Object.keys(merge(m, wiped).lessons).length === 0);
 check("bad saved data is refused", parseProgress("x") === null && parseProgress({ v: 2 }) === null && parseProgress({ v: 1, days: 5 })?.days !== undefined);
 check("saved data survives a round trip", clean(parseProgress(JSON.parse(JSON.stringify(m)))!) === clean(m));
 

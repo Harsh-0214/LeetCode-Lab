@@ -5,9 +5,13 @@ import { EncryptJWT, jwtDecrypt } from "jose";
 export const SESSION_COOKIE = "ll_session";
 export const STATE_COOKIE = "ll_state";
 
-export type Session = { token: string; login: string; avatar: string };
+/** `token` is empty for everyone but the owner: nobody else's GitHub is ever touched. */
+export type Session = { id: string; token: string; login: string; avatar: string };
 
-// The session is an ENCRYPTED cookie, because it holds the GitHub access token.
+/** Solutions are committed to a GitHub repo for this one person. Everyone else saves on the site. */
+export const isOwner = (login: string) => login.toLowerCase() === (process.env.SOLUTIONS_OWNER || "Harsh-0214").toLowerCase();
+
+// The session is an ENCRYPTED cookie, because the owner's holds a GitHub access token.
 function key() {
   const secret = process.env.AUTH_SECRET;
   if (!secret) throw new Error("AUTH_SECRET is not set");
@@ -27,7 +31,9 @@ export async function getSession(): Promise<Session | null> {
   if (!value) return null;
   try {
     const { payload } = await jwtDecrypt(value, key());
+    if (!payload.id) return null; // from before ids were kept: sign in again
     return {
+      id: String(payload.id),
       token: String(payload.token),
       login: String(payload.login),
       avatar: String(payload.avatar ?? ""),

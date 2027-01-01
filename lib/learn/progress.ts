@@ -7,6 +7,8 @@ import type { Unit } from "./types.ts";
 export type Day = { xp: number; lessons: number; perfect: number; bosses: number; reviews: number; solved: number; combo: number; paid: string[] };
 export type Progress = {
   v: 1;
+  /** When everything was last deleted, or "". A newer start wins over an older copy on another device. */
+  born: string;
   days: Record<string, Day>;
   streak: { count: number; best: number; last: string; freezes: number };
   goal: number;
@@ -25,7 +27,7 @@ export type Progress = {
 };
 
 export const empty = (): Progress => ({
-  v: 1, days: {}, streak: { count: 0, best: 0, last: "", freezes: 0 }, goal: 30, sound: true, test: null, results: [], seen: [],
+  v: 1, born: "", days: {}, streak: { count: 0, best: 0, last: "", freezes: 0 }, goal: 30, sound: true, test: null, results: [], seen: [],
   lessons: {}, bosses: {}, rematch: {}, review: {}, solved: {}, badges: {},
 });
 
@@ -228,6 +230,7 @@ export function finishTest(p: Progress, result: Result, today: string) {
 
 /** Combine two devices. Nothing earned on either side is lost. */
 export function merge(a: Progress, b: Progress): Progress {
+  if (a.born !== b.born) return a.born > b.born ? a : b;
   const days: Progress["days"] = { ...a.days };
   for (const [k, d] of Object.entries(b.days)) {
     const e = days[k];
@@ -248,7 +251,7 @@ export function merge(a: Progress, b: Progress): Progress {
   const later = a.streak.last === b.streak.last ? (a.streak.count >= b.streak.count ? a.streak : b.streak) : a.streak.last > b.streak.last ? a.streak : b.streak;
   const results = [...new Map([...a.results, ...b.results].map((r) => [r.at, r])).values()].sort((x, y) => x.at.localeCompare(y.at));
   return {
-    v: 1, days, lessons, review, results, goal: a.goal, sound: a.sound, test: a.test,
+    v: 1, born: a.born, days, lessons, review, results, goal: a.goal, sound: a.sound, test: a.test,
     streak: { ...later, best: Math.max(a.streak.best, b.streak.best) },
     seen: [...new Set([...a.seen, ...b.seen])], bosses: first(a.bosses, b.bosses), rematch: first(a.rematch, b.rematch), solved: first(a.solved, b.solved), badges: first(a.badges, b.badges),
   };

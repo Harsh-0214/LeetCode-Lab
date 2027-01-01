@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { as, own } from "@/lib/account";
 import CodeEditor from "@/components/CodeEditor";
 import InterviewTimer from "@/components/InterviewTimer";
 import Visualizer from "@/components/Visualizer";
@@ -23,6 +24,9 @@ type Props = {
   unordered: boolean;
   example: unknown[] | null;
   signedIn: boolean;
+  /** The owner saves to a GitHub repo, everyone else to their account on the site. */
+  toRepo: boolean;
+  savedCode: string | null;
   alreadySaved: boolean;
 };
 
@@ -34,10 +38,10 @@ const STARTER = `class Solution:
         pass
 `;
 
-export default function Workspace({ number, title, difficulty, description, ladder, expected, unordered, example, signedIn, alreadySaved }: Props) {
+export default function Workspace({ number, title, difficulty, description, ladder, expected, unordered, example, signedIn, toRepo, alreadySaved, savedCode }: Props) {
   const [shown, setShown] = useState(0);
   const [left, setLeft] = useState<"description" | "hint">("description");
-  const storageKey = `ll:code:${number}`;
+  const storageKey = `ll:code:${number}`; // kept apart per account with own()
   const [code, setCode] = useState(STARTER);
   const [mode, setMode] = useState<"write" | "visualize">("write");
   const [info, setInfo] = useState<Info | null>(null);
@@ -48,7 +52,7 @@ export default function Workspace({ number, title, difficulty, description, ladd
   const [trace, setTrace] = useState<{ data: TraceResult; code: string } | null>(null);
   const [save, setSave] = useState<{ state: "idle" | "saving" | "ok" | "error"; message?: string; url?: string }>({
     state: alreadySaved ? "ok" : "idle",
-    message: alreadySaved ? "A file for this problem is already in your repo." : undefined,
+    message: !alreadySaved ? undefined : toRepo ? "A file for this problem is already in your repo." : "You have a saved solution for this problem.",
   });
 
   const [reward, setReward] = useState<Reward | null>(null);
@@ -56,9 +60,9 @@ export default function Workspace({ number, title, difficulty, description, ladd
 
   // Load the saved draft after the first render (localStorage only exists in the browser).
   useEffect(() => {
-    const saved = localStorage.getItem(storageKey);
+    const saved = localStorage.getItem(own(storageKey)) ?? savedCode;
     if (saved) setCode(saved);
-  }, [storageKey]);
+  }, [storageKey, savedCode]);
 
   // Work out the function name and parameters whenever the code changes.
   useEffect(() => {
@@ -84,7 +88,7 @@ export default function Workspace({ number, title, difficulty, description, ladd
 
   const onCode = (value: string) => {
     setCode(value);
-    localStorage.setItem(storageKey, value);
+    localStorage.setItem(own(storageKey), value);
     setSave((s) => (s.state === "saving" ? s : { state: "idle" }));
   };
 
@@ -129,12 +133,12 @@ export default function Workspace({ number, title, difficulty, description, ladd
     }
   }
 
-  async function saveToGitHub() {
+  async function saveSolution() {
     setSave({ state: "saving" });
     try {
       const res = await fetch("/api/save", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...as() },
         body: JSON.stringify({ number, code }),
       });
       const data = await res.json();
@@ -143,7 +147,7 @@ export default function Workspace({ number, title, difficulty, description, ladd
       setSave({
         state: "ok",
         url: data.url,
-        message: data.updated ? "Updated in your GitHub repo." : "Saved to your GitHub repo.",
+        message: data.message,
       });
     } catch (e) {
       setSave({ state: "error", message: e instanceof Error ? e.message : "Save failed." });
@@ -227,12 +231,12 @@ export default function Workspace({ number, title, difficulty, description, ladd
               {running ? "Running…" : "Run and visualize"}
             </button>
             <button
-              onClick={saveToGitHub}
+              onClick={saveSolution}
               disabled={!signedIn || save.state === "saving"}
-              title={signedIn ? "Commit this file to your GitHub repo" : "Sign in with GitHub first"}
+              title={!signedIn ? "Sign in first" : toRepo ? "Commit this file to your GitHub repo" : "Save this solution to your account"}
               className="rounded-lg border border-line px-3.5 py-1.5 text-sm font-semibold hover:bg-panel2 disabled:opacity-50"
             >
-              {save.state === "saving" ? "Saving…" : "Save to GitHub"}
+              {save.state === "saving" ? "Saving…" : toRepo ? "Save to GitHub" : "Save"}
             </button>
           </div>
         </div>
@@ -249,7 +253,7 @@ export default function Workspace({ number, title, difficulty, description, ladd
             <div className="flex shrink-0 flex-col gap-1 border-b border-line p-3 text-sm">
               {!signedIn && (
                 <p className="text-muted">
-                  <a href="/api/auth/login" className="underline">Sign in with GitHub</a> to save. Running and visualizing works without it.
+                  <Link href={`/signin?next=/problems/${number}`} className="underline">Sign in</Link> to save. Running and visualizing works without it.
                 </p>
               )}
               {(save.state === "ok" || save.state === "error") && (

@@ -1,21 +1,15 @@
 import { problemByNumber, repoPath } from "@/lib/guide";
-import { GitHubError, getFile, putFile, solutionsRepo } from "@/lib/github";
+import { failed, json, signedIn } from "@/lib/api";
+import { getFile, putFile, solutionsRepo } from "@/lib/github";
 import { upsertRow } from "@/lib/readme";
-import { getSession } from "@/lib/session";
+import { isOwner } from "@/lib/session";
+import { writeCode } from "@/lib/site-store";
 import { buildSolutionFile } from "@/lib/solution-file";
 
-const json = (body: unknown, status = 200) => Response.json(body, { status });
-
-// Saves one solution to the student's GitHub repo, then updates the README table.
+// Saves one solution: on the site, or for the owner in the solutions repo with a row in its README table.
 export async function POST(request: Request) {
-  // Only accept requests that come from this site (a simple CSRF guard).
-  const origin = request.headers.get("origin");
-  if (origin && new URL(origin).host !== new URL(request.url).host) {
-    return json({ error: "Bad origin" }, 403);
-  }
-
-  const session = await getSession();
-  if (!session) return json({ error: "Sign in with GitHub first." }, 401);
+  const session = await signedIn(request);
+  if (session instanceof Response) return session;
 
   let body: { number?: number; code?: string };
   try {
@@ -29,7 +23,16 @@ export async function POST(request: Request) {
   if (!code.trim()) return json({ error: "There is no code to save." }, 400);
   if (code.length > 100_000) return json({ error: "That file is too large." }, 413);
 
-  const owner = process.env.SOLUTIONS_OWNER || session.login;
+  if (!isOwner(session.login)) {
+    try {
+      const updated = await writeCode(session.id, problem.number, code);
+      return json({ ok: true, message: updated ? "Updated in your account." : "Saved to your account." });
+    } catch (e) {
+      return failed(e);
+    }
+  }
+
+  const owner = session.login;
   const repo = solutionsRepo();
   const path = repoPath(problem);
   const today = new Date().toISOString().slice(0, 10);
@@ -57,15 +60,8 @@ export async function POST(request: Request) {
     });
     await putFile(session.token, owner, repo, "README.md", updated, `Update README for ${problem.title}`, readme?.sha);
 
-    return json({ ok: true, url: fileUrl, updated: Boolean(existing) });
+    return json({ ok: true, url: fileUrl, message: existing ? "Updated in your GitHub repo." : "Saved to your GitHub repo." });
   } catch (e) {
-    if (e instanceof GitHubError) {
-      const hint =
-        e.status === 404
-          ? ` Could not find the repo ${owner}/${repo}. Check SOLUTIONS_REPO, and that you approved access.`
-          : "";
-      return json({ error: e.message + hint }, 502);
-    }
-    return json({ error: "Something went wrong while saving." }, 500);
+    return failed(e);
   }
 }

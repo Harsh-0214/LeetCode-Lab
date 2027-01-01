@@ -2,18 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import TraceMock from "@/components/TraceMock";
 import { chapters, allProblems, chapterColor } from "@/lib/guide";
-import { getSession } from "@/lib/session";
-import { listSolved, solutionsRepo } from "@/lib/github";
+import { getSession, isOwner } from "@/lib/session";
+import { solutionsRepo } from "@/lib/github";
+import { solvedBy } from "@/lib/site-store";
 
 export const metadata: Metadata = { title: "Problems | LeetCode Lab" };
 
 export default async function Practice() {
   const session = await getSession();
+  const owner = !!session && isOwner(session.login);
   let solved = new Set<number>();
   let progressError = false;
   if (session) {
     try {
-      solved = await listSolved(session.token, process.env.SOLUTIONS_OWNER || session.login, solutionsRepo());
+      solved = await solvedBy(session);
     } catch {
       progressError = true;
     }
@@ -32,7 +34,7 @@ export default async function Practice() {
           </h1>
           <p className="max-w-lg text-lg text-muted">
             Learn the 14 patterns behind most interview questions. Write a solution, then replay it one line at a time with
-            every variable drawn out. One click saves it to your GitHub.
+            every variable drawn out. One click saves it{owner ? " to your GitHub" : ""}.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <Link href={`/problems/${nextUp.number}`} className="rounded-lg bg-blue px-5 py-2.5 font-semibold text-[#0c0d12] hover:brightness-110">
@@ -51,11 +53,11 @@ export default async function Practice() {
                   <div className="h-2 w-40 overflow-hidden rounded-full bg-panel2">
                     <div className="h-full rounded-full bg-ok" style={{ width: `${(solved.size / total) * 100}%` }} />
                   </div>
-                  <span><b className="text-ink">{solved.size}</b> of {total} saved in {solutionsRepo()}</span>
+                  <span><b className="text-ink">{solved.size}</b> of {total} saved{owner ? ` in ${solutionsRepo()}` : ""}</span>
                 </>
               )
             ) : (
-              <span>{total} problems · sign in with GitHub to save and track progress</span>
+              <span>{total} problems · sign in to save and track progress</span>
             )}
           </div>
         </div>
@@ -67,7 +69,7 @@ export default async function Practice() {
           ["1. Learn the pattern", "Read the chapter: the words, how to spot it, the idea, a template."],
           ["2. Try it alone", "Write your own solution first. Use the timer to practice under pressure."],
           ["3. Watch it run", "Step through your code. If the answer is wrong, find the exact line."],
-          ["4. Save and repeat", "Save to GitHub. Redo it from memory tomorrow. Core chapters come first."],
+          ["4. Save and repeat", "Save your solution. Redo it from memory tomorrow. Core chapters come first."],
         ].map(([t, d]) => (
           <div key={t} className="rounded-2xl border border-line bg-panel p-4">
             <p className="font-semibold">{t}</p>

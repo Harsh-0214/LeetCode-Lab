@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { BackupButton } from "@/components/learn/Backup";
+import { SyncCard } from "@/components/SyncBar";
+import { syncNow } from "@/lib/learn/sync";
 import Bit from "@/components/learn/Bit";
 import { Ask, CountUp } from "@/components/learn/bits";
 import { GoalPicker } from "@/components/learn/Placement";
@@ -16,7 +17,7 @@ import { setProgress, today, updateProgress, useProgress } from "@/lib/learn/sto
 
 const card = "rounded-3xl border border-line bg-panel p-5 sm:p-7";
 
-export default function Profile({ login, repo }: { login: string | null; repo: string }) {
+export default function Profile({ login }: { login: string | null }) {
   const p = useProgress();
   const [reset, setReset] = useState(false);
   if (!p) return <div className="grid min-h-[70dvh] place-items-center"><Bit mood="think" /></div>;
@@ -58,13 +59,13 @@ export default function Profile({ login, repo }: { login: string | null; repo: s
         <GoalPicker />
         <label className="flex items-center gap-3"><input type="checkbox" checked={p.sound} onChange={(e) => { updateProgress((x) => ({ ...x, sound: e.target.checked })); play("right"); }} className="size-5 accent-[var(--blue)]" /> Sounds</label>
         <div>
-          <h3 className="font-semibold">Backup</h3>
-          <p className="mb-3 text-sm text-muted">Your progress is stored in this browser. {login ? <>Backing up commits one file, <code className="font-mono text-xs">leetcode-lab-progress.json</code>, to your {repo} repo, so anyone who can see that repo can see it. Use the same button on another device to bring it over.</> : <><a href="/api/auth/login" className="text-ink underline underline-offset-4">Sign in with GitHub</a> to keep a copy and use it on other devices.</>}</p>
-          {login && <BackupButton />}
+          <h3 className="font-semibold">Saving</h3>
+          <p className="mb-3 text-sm text-muted">{login ? <>Signed in as <b className="text-ink">{login}</b>. Your progress saves by itself after each lesson and is there on every device you sign in on.</> : <>Your progress is only in this browser. <Link href="/signin?next=/profile" className="text-ink underline underline-offset-4">Sign in with GitHub</Link> to keep it and use it on other devices.</>}</p>
+          {login && <SyncCard />}
         </div>
-        <button onClick={() => setReset(true)} className="self-start rounded-lg text-sm font-semibold text-bad underline-offset-4 hover:underline">Delete all progress in this browser</button>
+        <button onClick={() => setReset(true)} className="self-start rounded-lg text-sm font-semibold text-bad underline-offset-4 hover:underline">Delete all my progress</button>
       </section>
-      {reset && <Ask title="Delete everything?" body="Your level, streak, XP and badges in this browser will be gone. A backup on GitHub is not touched." yes="Delete it all" no="Keep my progress" onYes={() => { setProgress(empty()); clearDrafts(); setReset(false); }} onNo={() => setReset(false)} />}
+      {reset && <Ask title="Delete everything?" body={`Your level, streak, XP and badges will be gone${login ? ", also on your other devices. Your saved solutions stay." : "."}`} yes="Delete it all" no="Keep my progress" onYes={() => { setProgress({ ...empty(), born: login ? new Date().toISOString() : "" }); clearDrafts(); setReset(false); if (login) void syncNow(); }} onNo={() => setReset(false)} />}
     </div>
   );
 }
