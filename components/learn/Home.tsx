@@ -8,8 +8,9 @@ import Bit from "@/components/learn/Bit";
 import { Bar, Flame, Ring } from "@/components/learn/bits";
 import { SECTIONS, UNITS } from "@/lib/learn/curriculum";
 import { LEVELS, beginnerResult } from "@/lib/learn/engine";
-import { masteredCount, masteryOf, openProblem, problemsOf } from "@/lib/learn/mastery";
+import { masteredCount, masteryOf, openProblem, openQuestion, problemsOf } from "@/lib/learn/mastery";
 import { bossReady, currentUnit, dayOf, dueIds, finishTest, lessonKey, liveStreak, nextLesson, questsFor, rematchDay, rematches, unitStates, type Progress, type UnitState } from "@/lib/learn/progress";
+import { QUESTIONS, questionsOf } from "@/data/interview";
 import { today, updateProgress, useProgress } from "@/lib/learn/store";
 import { TOPICS, topicsOf } from "@/lib/learn/topics";
 import { allProblems } from "@/lib/guide";
@@ -70,6 +71,7 @@ function Path({ p }: { p: Progress }) {
   const goal = !todo ? { href: "/practice", text: "Go to the problems" }
     : fight ? { href: `/learn/${todo.id}/boss`, text: `Fight ${todo.boss}` }
     : !step3!.applied && step3!.onLeetCode ? { href: `/problems/${openProblem(p, todo)}`, text: `Solve ${todo.title} problems` }
+    : !step3!.applied && step3!.byTalking ? { href: `/interview/${openQuestion(p, todo)}`, text: `Explain ${todo.title}` }
     : { href: `/learn/${todo.id}/${Math.min(nextLesson(p, todo.id) + 1, todo.lessons.length)}`, text: `Practise ${todo.title}` };
   // The unit before this one, while its LeetCode questions are still waiting.
   const last = cur && UNITS[cur.index - 1];
@@ -104,6 +106,7 @@ function Path({ p }: { p: Progress }) {
           <span><span className="block text-sm text-muted">Level</span><b className="text-lg">{LEVELS[p.results.at(-1)!.level].name}</b><span className="block text-sm text-muted">{mastered} of {UNITS.length} units mastered</span></span>
         </Link>
         <Link href="/practice" className="chunk-ghost p-4"><b className="block">All {allProblems.length} problems</b><span className="text-sm text-muted">Skip the lessons and just solve</span></Link>
+        <Link href="/interview" className="chunk-ghost p-4"><b className="block">Interview questions</b><span className="text-sm text-muted">{Object.keys(p.talks).length} of {QUESTIONS.length} passed: APIs, scaling and more</span></Link>
         <Link href="/topics" className="chunk-ghost p-4"><b className="block">LeetCode topics</b><span className="text-sm text-muted">Where the path teaches each of the {TOPICS.length}</span></Link>
       </aside>
     </div>
@@ -187,18 +190,20 @@ function Trail({ u, p, state, hue, now }: { u: Unit; p: Progress; state: UnitSta
   const next = nextLesson(p, u.id);
   const locked = state === "locked";
   const problems = problemsOf(u).sort((a, b) => Number(!!p.solved[a.number]) - Number(!!p.solved[b.number]));
+  const talks = questionsOf(u.id);
   const m = masteryOf(p, u, state);
   const day = rematchDay(p, u.id);
   const ready = !!day && day <= today();
   const steps = [
     { ok: m.learned, text: "Beat the boss" },
-    { ok: m.applied, text: m.onLeetCode ? `Solve ${m.goal} of the LeetCode problems below (${m.have}/${m.goal})` : `Finish every lesson (${m.have}/${m.goal})` },
+    { ok: m.applied, text: m.onLeetCode ? `Solve ${m.goal} of the LeetCode problems below (${m.have}/${m.goal})` : m.byTalking ? `Pass ${m.goal === 1 ? "the interview question" : `${m.goal} of the interview questions`} below (${m.have}/${m.goal})` : `Finish every lesson (${m.have}/${m.goal})` },
     { ok: m.kept, text: m.kept || ready ? "Beat the boss again a week later" : day ? `Beat the boss again from ${new Date(day + "T12:00").toLocaleDateString("en", { month: "short", day: "numeric" })}` : "Beat the boss again a week after the first win" },
   ];
-  const nodes: { key: string; href: string; label: string; kind: "lesson" | "boss" | "code"; done: boolean; active: boolean; off: boolean }[] = [
+  const nodes: { key: string; href: string; label: string; kind: "lesson" | "boss" | "code" | "talk"; done: boolean; active: boolean; off: boolean }[] = [
     ...u.lessons.map((l, i) => ({ key: l.title, href: `/learn/${u.id}/${i + 1}`, label: l.title, kind: "lesson" as const, done: !!p.lessons[lessonKey(u.id, i)], active: now && i === next, off: locked || (state === "open" && i > next) })),
     { key: "boss", href: `/learn/${u.id}/boss`, label: u.boss, kind: "boss", done: state === "done", active: now && next === u.lessons.length, off: !bossReady(p, u.id) },
     ...(problems.length ? [{ key: "leetcode", href: `/problems/${openProblem(p, u)}`, label: `Solve ${m.goal} on LeetCode`, kind: "code" as const, done: m.applied, active: false, off: state !== "done" }] : []),
+    ...(talks.length ? [{ key: "talk", href: `/interview/${openQuestion(p, u)}`, label: m.byTalking ? `Pass ${m.goal} in an interview` : "Explain it in an interview", kind: "talk" as const, done: talks.filter((q) => p.talks[q.id]).length >= Math.min(3, talks.length), active: false, off: state !== "done" }] : []),
   ];
   return (
     <div className="px-4 pb-6 pt-2">
@@ -207,11 +212,11 @@ function Trail({ u, p, state, hue, now }: { u: Unit; p: Progress; state: UnitSta
           const face = (
             <span className={`relative grid place-items-center rounded-full font-bold ${n.kind === "boss" ? "size-[5.2rem] text-3xl" : "size-[4.4rem] text-2xl"} ${n.off ? "chunk-ghost text-muted" : n.done || n.active ? "chunk" : "chunk-ghost"}`} style={{ borderRadius: 999, ...(n.done || n.active ? { "--c": n.done ? hue : "var(--mark)" } : {}) } as React.CSSProperties}>
               {n.active && <span aria-hidden className="halo absolute inset-0 rounded-full border-4 border-mark" />}
-              <span aria-hidden>{n.kind === "boss" ? "⚔" : n.kind === "code" && !n.done ? "</>" : n.done ? "✓" : i + 1}</span>
+              <span aria-hidden>{n.kind === "boss" ? "⚔" : n.kind === "code" && !n.done ? "</>" : n.kind === "talk" && !n.done ? "?" : n.done ? "✓" : i + 1}</span>
             </span>
           );
           const text = (
-            <span className="mt-2.5 block max-w-40 text-center text-sm leading-tight"><b className={n.off ? "text-muted" : ""}>{n.label}</b><span className="block text-xs text-muted">{n.kind === "code" ? (n.off ? "Opens after the boss" : `${m.have} of ${m.goal} solved`) : n.kind === "boss" ? (n.done ? (ready && !m.kept ? "Rematch ready" : "Beaten. Fight again?") : n.off ? "Finish the lessons first" : "Win to finish the unit") : n.done ? "Done. Play again?" : n.active ? "Start here" : ""}</span></span>
+            <span className="mt-2.5 block max-w-40 text-center text-sm leading-tight"><b className={n.off ? "text-muted" : ""}>{n.label}</b><span className="block text-xs text-muted">{n.kind === "talk" ? (n.off ? "Opens after the boss" : `${talks.filter((q) => p.talks[q.id]).length} of ${talks.length} passed`) : n.kind === "code" ? (n.off ? "Opens after the boss" : `${m.have} of ${m.goal} solved`) : n.kind === "boss" ? (n.done ? (ready && !m.kept ? "Rematch ready" : "Beaten. Fight again?") : n.off ? "Finish the lessons first" : "Win to finish the unit") : n.done ? "Done. Play again?" : n.active ? "Start here" : ""}</span></span>
           );
           return (
             <li key={n.key} className="rise-in" style={{ "--i": i } as React.CSSProperties}>
@@ -226,6 +231,12 @@ function Trail({ u, p, state, hue, now }: { u: Unit; p: Progress; state: UnitSta
         <div className="mt-2 border-t border-line pt-4">
           <h3 className="mb-2 font-bold">{m.mastered ? "You mastered this unit" : "Three steps to mastery"}</h3>
           <ol className="flex flex-col gap-1.5 text-sm">{steps.map((s, i) => <li key={i} className={`flex items-center gap-3 ${s.ok ? "" : "text-muted"}`}><span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold" style={s.ok ? { background: hue, color: "#0c0d12" } : { background: "var(--panel2)" }}>{s.ok ? "✓" : i + 1}</span>{s.text}{s.ok && <span className="sr-only">, done</span>}</li>)}</ol>
+        </div>
+      )}
+      {talks.length > 0 && (
+        <div className="mt-4 border-t border-line pt-4">
+          <h3 className="mb-2 font-bold">After this unit you can answer these</h3>
+          <ul className="flex flex-col gap-2">{talks.map((q) => <li key={q.id}><Link href={`/interview/${q.id}`} className="chunk-ghost block px-4 py-2.5 text-sm">{p.talks[q.id] && <span className="text-ok">✓ </span>}{q.q}</Link></li>)}</ul>
         </div>
       )}
       {problems.length > 0 && (

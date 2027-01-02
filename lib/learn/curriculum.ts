@@ -3,13 +3,17 @@ import { junior } from "../../data/learn/s2-junior.ts";
 import { mid } from "../../data/learn/s3-mid.ts";
 import { senior } from "../../data/learn/s4-senior.ts";
 import { staff } from "../../data/learn/s5-staff.ts";
+import { apis, dbs, growth, ship, web } from "../../data/learn/engineer.ts";
 import type { Graded, Section, Unit } from "./types.ts";
+
+/** Puts units in front of the one with this id. */
+const before = (units: Unit[], id: string, ...fresh: Unit[]) => units.flatMap((u) => (u.id === id ? [...fresh, u] : [u]));
 
 export const SECTIONS: Section[] = [
   { id: "bootcamp", title: "Boot camp", level: "Trainee to Intern", blurb: "Python until it feels like a second language.", hue: "#5eead4", units: bootcamp },
   { id: "junior", title: "First patterns", level: "Intern to Junior", blurb: "The patterns behind most easy and medium problems.", hue: "#74c0fc", units: junior },
-  { id: "mid", title: "Connected things", level: "Junior to Mid-level", blurb: "Lists, trees, graphs, and the systems around your code.", hue: "#b197fc", units: mid },
-  { id: "senior", title: "Hard mode", level: "Mid-level to Senior", blurb: "Dynamic programming, concurrency and design.", hue: "#ffa94d", units: senior },
+  { id: "mid", title: "Connected things", level: "Junior to Mid-level", blurb: "Lists, trees, graphs, and the systems around your code.", hue: "#b197fc", units: before(before(mid, "api", web), "clean", apis) },
+  { id: "senior", title: "Hard mode", level: "Mid-level to Senior", blurb: "Dynamic programming, concurrency and design.", hue: "#ffa94d", units: before(before(senior, "sysd", dbs, ship), "security", growth) },
   { id: "staff", title: "The big picture", level: "Senior to Staff", blurb: "Incidents, scale, and interviews under pressure.", hue: "#ff7a85", units: staff },
 ];
 

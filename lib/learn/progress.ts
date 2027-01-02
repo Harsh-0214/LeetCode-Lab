@@ -25,12 +25,14 @@ export type Progress = {
   solved: Record<string, string>;
   /** chapter/step -> the day this step of the chapter's ready check was passed */
   ready: Record<string, string>;
+  /** interview question -> the day it was answered well enough */
+  talks: Record<string, string>;
   badges: Record<string, string>;
 };
 
 export const empty = (): Progress => ({
   v: 1, born: "", days: {}, streak: { count: 0, best: 0, last: "", freezes: 0 }, goal: 30, sound: true, test: null, results: [], seen: [],
-  lessons: {}, bosses: {}, rematch: {}, review: {}, solved: {}, ready: {}, badges: {},
+  lessons: {}, bosses: {}, rematch: {}, review: {}, solved: {}, ready: {}, talks: {}, badges: {},
 });
 
 const emptyDay = (): Day => ({ xp: 0, lessons: 0, perfect: 0, bosses: 0, reviews: 0, solved: 0, combo: 0, paid: [] });
@@ -101,13 +103,13 @@ export const REMATCH_DAYS = 7;
 export const SOLVE_NEEDED = 3;
 /** The day a rematch starts to count, or null while the boss is unbeaten. */
 export const rematchDay = (p: Progress, unitId: string) => (p.bosses[unitId] ? addDays(p.bosses[unitId], REMATCH_DAYS) : null);
-/** `problems` are the numbers of the LeetCode problems that belong to the unit. */
-export function mastery(p: Progress, u: Unit, state: UnitState, problems: number[]) {
-  const need = Math.min(SOLVE_NEEDED, problems.length);
-  const have = need ? problems.filter((n) => p.solved[n]).length : u.lessons.filter((_, i) => p.lessons[lessonKey(u.id, i)]).length;
+/** `problems` are the numbers of the unit's LeetCode problems, `talks` the ids of its interview questions. */
+export function mastery(p: Progress, u: Unit, state: UnitState, problems: number[], talks: string[] = []) {
+  const need = Math.min(SOLVE_NEEDED, problems.length || talks.length);
+  const have = need ? (problems.length ? problems.filter((n) => p.solved[n]) : talks.filter((id) => p.talks[id])).length : u.lessons.filter((_, i) => p.lessons[lessonKey(u.id, i)]).length;
   const goal = need || u.lessons.length;
   const learned = state === "done", applied = have >= goal, kept = !!p.rematch[u.id];
-  return { learned, applied, kept, have: Math.min(have, goal), goal, onLeetCode: need > 0, pips: Number(learned) + Number(applied) + Number(kept), mastered: learned && applied && kept };
+  return { learned, applied, kept, have: Math.min(have, goal), goal, onLeetCode: problems.length > 0, byTalking: !problems.length && talks.length > 0, pips: Number(learned) + Number(applied) + Number(kept), mastered: learned && applied && kept };
 }
 /** Bosses that are ready for their rematch, oldest first. */
 export const rematches = (p: Progress, today: string) =>
@@ -155,6 +157,8 @@ export const BADGES: { id: string; name: string; how: string; icon: string; got:
   { id: "clean", name: "Clean build", how: "10 lessons with no mistakes", icon: "✓", got: (p) => Object.values(p.lessons).filter((l) => l.perfect).length >= 10 },
   { id: "solve1", name: "Accepted", how: "Solve a LeetCode problem", icon: "{ }", got: (p) => solvedCount(p) >= 1 },
   { id: "solve25", name: "Grinder", how: "Solve 25 LeetCode problems", icon: "25", got: (p) => solvedCount(p) >= 25 },
+  { id: "talk1", name: "Good question", how: "Pass an interview question", icon: "?", got: (p) => Object.keys(p.talks).length >= 1 },
+  { id: "talk20", name: "Hired", how: "Pass 20 interview questions", icon: "“”", got: (p) => Object.keys(p.talks).length >= 20 },
   { id: "xp1000", name: "Four digits", how: "Earn 1,000 XP", icon: "1k", got: (p) => totalXp(p) >= 1000 },
   { id: "promo", name: "Promoted", how: "Reach a higher level in a promotion test", icon: "▲", got: (p) => { const r = taken(p); return r.some((x, i) => i > 0 && x.level > Math.max(...r.slice(0, i).map((y) => y.level))); } },
   ...SECTIONS.map((s) => ({ id: "sec-" + s.id, name: s.title, how: `Beat every boss in ${s.title}`, icon: "★", got: (p: Progress) => s.units.every((u) => p.bosses[u.id]) })),
@@ -225,6 +229,13 @@ export function finishProblem(p: Progress, number: number, difficulty: keyof typ
   return credit({ ...p, solved: { ...p.solved, [number]: today } }, today, SOLVE_XP[difficulty], (d) => ({ solved: d.solved + 1 }));
 }
 
+export const TALK_XP = 15;
+/** An interview question was answered. Counts once per question. */
+export function finishTalk(p: Progress, id: string, today: string) {
+  if (p.talks[id]) return p;
+  return credit({ ...p, talks: { ...p.talks, [id]: today } }, today, TALK_XP, () => ({})).p;
+}
+
 export const READY_XP = 5;
 /** The key goes by the text of the step, so adding a step later does not move old passes. */
 export const readyKey = (chapter: string, step: string) => `${chapter}/${hash(step)}`;
@@ -265,7 +276,7 @@ export function merge(a: Progress, b: Progress): Progress {
   return {
     v: 1, born: a.born, days, lessons, review, results, goal: a.goal, sound: a.sound, test: a.test,
     streak: { ...later, best: Math.max(a.streak.best, b.streak.best) },
-    seen: [...new Set([...a.seen, ...b.seen])], bosses: first(a.bosses, b.bosses), rematch: first(a.rematch, b.rematch), solved: first(a.solved, b.solved), ready: first(a.ready, b.ready), badges: first(a.badges, b.badges),
+    seen: [...new Set([...a.seen, ...b.seen])], bosses: first(a.bosses, b.bosses), rematch: first(a.rematch, b.rematch), solved: first(a.solved, b.solved), ready: first(a.ready, b.ready), talks: first(a.talks, b.talks), badges: first(a.badges, b.badges),
   };
 }
 

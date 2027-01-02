@@ -10,16 +10,17 @@ const LINKS = [
   { href: "/", name: "Learn", also: ["/learn", "/placement", "/topics"], d: "M4 19V6l8-3 8 3v13l-8-3-8 3zM12 3v13" },
   { href: "/review", name: "Review", also: [], d: "M5 12a7 7 0 1 1 2 5M5 20v-4h4" },
   { href: "/practice", name: "Problems", also: ["/problems", "/chapters"], d: "M8 7l-5 5 5 5M16 7l5 5-5 5" },
+  { href: "/interview", name: "Interview", also: [], d: "M4 5h16v11H11l-5 4v-4H4z" },
   { href: "/profile", name: "Profile", also: [], d: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20a7.500 7.500 0 0 1 15 0" },
 ];
 
-/** The four parts of the site: in the header on wide screens, at the bottom on phones. */
+/** The five parts of the site: in the header on wide screens, at the bottom on phones. */
 export default function Nav({ bottom = false }: { bottom?: boolean }) {
   const path = usePathname();
   const p = useProgress();
   const due = p ? dueIds(p, today()).length : 0;
   return (
-    <nav aria-label="Main" className={bottom ? "fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] sm:hidden" : "hidden items-center gap-1 sm:flex"}>
+    <nav aria-label="Main" className={bottom ? "fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] sm:hidden" : "hidden items-center gap-1 sm:flex"}>
       {LINKS.map((l) => {
         const on = path === l.href || l.also.some((a) => path.startsWith(a));
         return (

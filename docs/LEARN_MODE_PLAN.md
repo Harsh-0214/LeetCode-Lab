@@ -11,7 +11,7 @@ judgement. The existing problem library stays, one click away.
 | Problems (`/practice`) | The old home page: 27 chapters, 197 problems (14 and 110 before section 5). |
 | Placement (`/placement`) | Adaptive test over 6 skills: Python syntax, Big-O, data structures, patterns, code craft, system design. |
 | Result | Score, grade, engineer level (Trainee, Intern, Junior, Mid, Senior, Staff), one rating per skill. |
-| Path | 5 sections, 56 units (29 in the first version, see sections 4 and 5). Each unit: learn, practice, build (real code), boss. |
+| Path | 5 sections, 61 units (29 in the first version, see sections 4 and 5). Each unit: learn, practice, build (real code), boss. |
 | Exercises | Multiple choice, predict the output, fill the blank, put lines in order, match pairs, find the bug, write code. |
 | Game | XP, streak, daily goal, combo, quests, badges, boss fights, mascot, sound, confetti. |
 
