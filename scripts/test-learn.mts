@@ -3,7 +3,7 @@
 import { BANK } from "../data/learn/bank.ts";
 import { LEVELS, SKILLS, TEST_LENGTH, grade, guessRate, levelOf, nextItem, type Answer } from "../lib/learn/engine.ts";
 import { UNITS, exerciseIndex, unitById } from "../lib/learn/curriculum.ts";
-import { addDays, bossReady, dueIds, empty, finishProblem, finishSession, finishTest, lessonKey, liveStreak, mastery, merge, parseProgress, questsFor, rematches, totalXp, unitStates, type Progress } from "../lib/learn/progress.ts";
+import { addDays, bossReady, dueIds, empty, finishProblem, finishSession, finishTest, lessonKey, liveStreak, mastery, merge, parseProgress, questsFor, rematches, totalXp, unitStates, type Progress, finishReady, readyKey } from "../lib/learn/progress.ts";
 import { bossHp, bossItems, reviewItems, workoutItems } from "../lib/learn/session.ts";
 
 let fails = 0;
@@ -131,6 +131,12 @@ check("three different quests every day", Array.from({ length: 60 }, (_, i) => q
 const solved = finishProblem(p, 1, "Easy", D)!;
 check("a problem counts once", finishProblem(solved.p, 1, "Easy", D) === null && solved.reward.badges.includes("solve1"));
 const m = merge(r.p, solved.p);
+{
+  const key = readyKey("hash", "Count."), one = finishReady(empty(), key, D);
+  check("a ready step is saved and pays once", one.ready[key] === D && finishReady(one, key, D) === one && one.days[D].xp >= 5);
+  check("ready steps survive merging and saving", merge(empty(), one).ready[key] === D && parseProgress(JSON.parse(JSON.stringify(one)))!.ready[key] === D);
+  check("old saved data without ready steps still loads", Object.keys(parseProgress({ ...empty(), ready: undefined })!.ready).length === 0);
+}
 check("merge keeps both sides", !!m.lessons[lessonKey("vars", 0)] && !!m.solved[1] && totalXp(m) >= Math.max(totalXp(r.p), totalXp(solved.p)));
 const clean = (x: Progress) => JSON.stringify(Object.entries(x).sort());
 check("merging with yourself changes nothing", clean(merge(r.p, r.p)) === clean(r.p));

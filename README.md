@@ -21,6 +21,8 @@ commit to the `LeetCodeSolutions` repo and a new row in its README table.
 ### Learning mode
 - `lib/learn/engine.ts` is the adaptive test: it picks the next question from your answers so far and estimates your level.
 - `data/learn/*` holds the questions and lessons. `lib/learn/curriculum.ts` orders them into units.
+- `data/ready.ts` is the ready check at the end of each chapter: questions for every step. Passing all steps opens the
+  chapter's practice problems (`components/ReadyCheck.tsx`).
 - `lib/learn/topics.ts` maps every LeetCode topic to the units that teach it (`/topics`). `data/topics.ts` holds chapters 15 to 27
   and their problems; `scripts/solutions.py` solves every example in it.
 - `lib/learn/progress.ts` is XP, streaks, quests, badges and review dates. Progress lives in the browser; `lib/learn/sync.ts`

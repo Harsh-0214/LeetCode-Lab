@@ -23,12 +23,14 @@ export type Progress = {
   rematch: Record<string, string>;
   review: Record<string, { box: number; due: string; at: string }>;
   solved: Record<string, string>;
+  /** chapter/step -> the day this step of the chapter's ready check was passed */
+  ready: Record<string, string>;
   badges: Record<string, string>;
 };
 
 export const empty = (): Progress => ({
   v: 1, born: "", days: {}, streak: { count: 0, best: 0, last: "", freezes: 0 }, goal: 30, sound: true, test: null, results: [], seen: [],
-  lessons: {}, bosses: {}, rematch: {}, review: {}, solved: {}, badges: {},
+  lessons: {}, bosses: {}, rematch: {}, review: {}, solved: {}, ready: {}, badges: {},
 });
 
 const emptyDay = (): Day => ({ xp: 0, lessons: 0, perfect: 0, bosses: 0, reviews: 0, solved: 0, combo: 0, paid: [] });
@@ -223,6 +225,16 @@ export function finishProblem(p: Progress, number: number, difficulty: keyof typ
   return credit({ ...p, solved: { ...p.solved, [number]: today } }, today, SOLVE_XP[difficulty], (d) => ({ solved: d.solved + 1 }));
 }
 
+export const READY_XP = 5;
+/** The key goes by the text of the step, so adding a step later does not move old passes. */
+export const readyKey = (chapter: string, step: string) => `${chapter}/${hash(step)}`;
+export const readyCount = (p: Progress, chapter: string, steps: string[]) => steps.filter((s) => p.ready[readyKey(chapter, s)]).length;
+/** One step of a chapter's ready check was passed. Counts once. */
+export function finishReady(p: Progress, key: string, today: string) {
+  if (p.ready[key]) return p;
+  return credit({ ...p, ready: { ...p.ready, [key]: today } }, today, READY_XP, () => ({})).p;
+}
+
 export function finishTest(p: Progress, result: Result, today: string) {
   const seen = [...new Set([...p.seen, ...(p.test?.answers.map((a) => a.id) ?? [])])];
   return credit({ ...p, results: [...p.results, result], seen, test: null }, today, 40, () => ({}));
@@ -253,7 +265,7 @@ export function merge(a: Progress, b: Progress): Progress {
   return {
     v: 1, born: a.born, days, lessons, review, results, goal: a.goal, sound: a.sound, test: a.test,
     streak: { ...later, best: Math.max(a.streak.best, b.streak.best) },
-    seen: [...new Set([...a.seen, ...b.seen])], bosses: first(a.bosses, b.bosses), rematch: first(a.rematch, b.rematch), solved: first(a.solved, b.solved), badges: first(a.badges, b.badges),
+    seen: [...new Set([...a.seen, ...b.seen])], bosses: first(a.bosses, b.bosses), rematch: first(a.rematch, b.rematch), solved: first(a.solved, b.solved), ready: first(a.ready, b.ready), badges: first(a.badges, b.badges),
   };
 }
 

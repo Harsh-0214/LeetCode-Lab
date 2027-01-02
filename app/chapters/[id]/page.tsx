@@ -1,15 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { chapters, chapterById, chapterColor } from "@/lib/guide";
-import ReadyChecklist from "@/components/ReadyChecklist";
+import { READY } from "@/data/ready";
+import ReadyCheck, { ChapterProblems } from "@/components/ReadyCheck";
 import { getSession } from "@/lib/session";
 import { solvedBy } from "@/lib/site-store";
 
 export function generateStaticParams() {
   return chapters.map((c) => ({ id: c.id }));
 }
-
-const diffColor = { Easy: "text-ok", Medium: "text-mark", Hard: "text-bad" } as const;
 
 export default async function ChapterPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -28,7 +27,6 @@ export default async function ChapterPage({ params }: { params: Promise<{ id: st
   const idx = chapters.findIndex((x) => x.id === c.id);
   const prev = chapters[idx - 1];
   const next = chapters[idx + 1];
-  const done = c.problems.filter((p) => solved.has(p.number)).length;
 
   return (
     <div
@@ -107,7 +105,7 @@ export default async function ChapterPage({ params }: { params: Promise<{ id: st
             </Section>
 
             <Section title="You are ready for the practice problems when you can">
-              <ReadyChecklist chapterId={c.id} items={c.readyWhen} />
+              <ReadyCheck chapterId={c.id} steps={c.readyWhen.map((text, i) => ({ text, items: READY[c.id][i] }))} />
             </Section>
 
             <nav className="flex justify-between border-t border-line pt-4 text-sm">
@@ -120,31 +118,7 @@ export default async function ChapterPage({ params }: { params: Promise<{ id: st
 
       {/* Right: practice problems */}
       <aside className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-panel">
-        <div className="shrink-0 border-b border-line px-4 py-4">
-          <h2 className="text-lg font-bold">Practice problems</h2>
-          <div className="mt-2 flex items-center gap-2">
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-panel2">
-              <div className="h-full rounded-full bg-[var(--hue)]" style={{ width: `${(done / c.problems.length) * 100}%` }} />
-            </div>
-            <span className="font-mono text-xs text-muted">{done}/{c.problems.length}</span>
-          </div>
-        </div>
-        <ul className="min-h-0 flex-1 overflow-auto p-2">
-          {c.problems.map((p) => (
-            <li key={p.number}>
-              <Link href={`/problems/${p.number}`} className="flex items-center gap-3 rounded-lg px-3 py-3 hover:bg-panel2">
-                <span className={`w-4 text-center ${solved.has(p.number) ? "text-ok" : "text-line"}`} aria-label={solved.has(p.number) ? "Saved" : "Not saved"}>
-                  {solved.has(p.number) ? "✓" : "○"}
-                </span>
-                <span className="flex-1">
-                  <span className="block text-sm font-medium">{p.title}</span>
-                  <span className="font-mono text-xs text-muted">{p.number}{p.premium ? " · Premium" : ""}</span>
-                </span>
-                <span className={`text-xs font-semibold ${diffColor[p.difficulty]}`}>{p.difficulty}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <ChapterProblems chapterId={c.id} steps={c.readyWhen} problems={c.problems} saved={[...solved]} />
       </aside>
     </div>
   );

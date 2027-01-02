@@ -6,11 +6,13 @@ import { BANK } from "../data/learn/bank.ts";
 import { UNITS, quickItems } from "../lib/learn/curriculum.ts";
 import { TOPIC_CHAPTERS, TOPIC_EXAMPLES, TOPIC_STATEMENTS } from "../data/topics.ts";
 import { TOPICS, topicsOf } from "../lib/learn/topics.ts";
+import { READY } from "../data/ready.ts";
 import { bossHp, bossItems } from "../lib/learn/session.ts";
 import type { Exercise } from "../lib/learn/types.ts";
 
 const all: { where: string; ex: Exercise }[] = [
   ...UNITS.flatMap((u) => u.lessons.flatMap((l) => l.items.map((ex) => ({ where: `${u.id}/${l.title}`, ex })))),
+  ...Object.entries(READY).flatMap(([c, steps]) => steps.flatMap((items, i) => items.map((ex) => ({ where: `ready/${c}/${i + 1}`, ex })))),
   ...BANK.map((b) => ({ where: `bank/${b.skill}/${b.b}`, ex: b.ex })),
 ];
 const problems: string[] = [];
@@ -35,7 +37,7 @@ for (const u of UNITS) {
 }
 
 // LeetCode problems: no number twice, every unit points at real ones, and every example answer is right.
-const chapters: { id: string; problems: { number: number; title: string }[] }[] = [...JSON.parse(readFileSync("data/guide.json", "utf8")).chapters, ...TOPIC_CHAPTERS];
+const chapters: { id: string; readyWhen: string[]; problems: { number: number; title: string }[] }[] = [...JSON.parse(readFileSync("data/guide.json", "utf8")).chapters, ...TOPIC_CHAPTERS];
 const numbers = chapters.flatMap((c) => c.problems.map((p) => p.number));
 if (new Set(numbers).size !== numbers.length) problems.push("a LeetCode problem is listed twice");
 for (const u of UNITS) {
@@ -46,6 +48,10 @@ const taught = new Set(UNITS.flatMap((u) => u.problems ?? chapters.find((c) => c
 for (const c of chapters) for (const p of c.problems) if (!taught.has(p.number)) problems.push(`no unit ends with ${p.number} ${p.title}`);
 for (const t of TOPICS) for (const id of t.units) if (!UNITS.some((u) => u.id === id)) problems.push(`topic ${t.name} points at a missing unit ${id}`);
 for (const u of UNITS) if (u.chapter && !topicsOf(u.id).length) problems.push(`${u.id} has LeetCode problems but no topic`);
+for (const c of chapters) {
+  if (READY[c.id]?.length !== c.readyWhen.length) problems.push(`the ready check of ${c.id} does not match its ${c.readyWhen.length} steps`);
+  else READY[c.id].forEach((items, i) => { if (items.length < 2) problems.push(`step ${i + 1} of the ready check of ${c.id} can be passed by one guess`); });
+}
 const ex = spawnSync("python3", ["-B", "-c", `
 import sys, json
 sys.path.insert(0, "scripts")

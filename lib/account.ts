@@ -14,13 +14,13 @@ export const own = (key: string) => {
 export const as = (): Record<string, string> => ({ "X-Account": account() });
 
 let adopted = false;
-/** Drafts and ticks made before signing in move to the account. (Progress is merged in store.ts.) */
+/** Drafts made before signing in move to the account. (Progress is merged in store.ts.) */
 function adopt(user: string) {
   if (adopted) return;
   adopted = true;
   try {
     for (const k of Object.keys(localStorage)) {
-      if (!/^ll:(code|task|ready):/.test(k)) continue;
+      if (!/^ll:(code|task):/.test(k)) continue;
       const to = `u:${user}:${k}`;
       if (localStorage.getItem(to) === null) localStorage.setItem(to, localStorage.getItem(k)!);
       localStorage.removeItem(k);

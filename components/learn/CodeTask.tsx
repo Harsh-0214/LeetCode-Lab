@@ -13,7 +13,7 @@ const DRAFT = "ll:task:";
 function readDraft(id: string) {
   try { return localStorage.getItem(own(DRAFT + id)); } catch { return null; }
 }
-function saveDraft(id: string, code: string | null) {
+export function saveDraft(id: string, code: string | null) {
   try { if (code === null) localStorage.removeItem(own(DRAFT + id)); else localStorage.setItem(own(DRAFT + id), code); } catch { /* storage is full or blocked */ }
 }
 export function clearDrafts() {
@@ -26,9 +26,10 @@ type Run = { error: string | null; results: Case[]; stdout: string };
 /**
  * Write real Python and run it against tests.
  * Lessons: hints, then the solution, and you go on once it passes.
+ * Ready check (`strict`): the same, but it cannot be skipped.
  * Placement (`exam`): only the first test is shown, and you hand it in once.
  */
-export default function CodeTask({ ex, exam = false, onDone }: { ex: CodeEx; exam?: boolean; onDone: (ok: boolean) => void }) {
+export default function CodeTask({ ex, exam = false, strict = false, onDone }: { ex: CodeEx; exam?: boolean; strict?: boolean; onDone: (ok: boolean) => void }) {
   const { python, pyError, ask } = usePython();
   const [code, setCodeState] = useState(() => (exam ? ex.starter : readDraft(ex.id) ?? ex.starter));
   const setCode = (v: string) => {
@@ -77,10 +78,10 @@ export default function CodeTask({ ex, exam = false, onDone }: { ex: CodeEx; exa
         {passed && !exam && <button autoFocus onClick={() => onDone(!showSolution)} className="chunk pop-in px-5 py-2.5" style={{ "--c": "var(--ok)" } as React.CSSProperties}>Continue</button>}
         <span className="text-sm text-muted" role="status">
           {python === "loading" && "Loading Python, a few seconds…"}
-          {python === "failed" && `Python could not load${pyError ? ` (${pyError.slice(0, 80)})` : ""}.`}
+          {python === "failed" && `Python could not load${pyError ? ` (${pyError.slice(0, 80)})` : ""}.${strict ? " Reload the page to try again." : ""}`}
         </span>
         {!exam && code !== ex.starter && <button onClick={() => setCode(ex.starter)} className="ml-auto rounded-lg px-3 py-2 text-sm font-semibold text-muted hover:text-ink">Start over</button>}
-        {(exam || python === "failed") && <button onClick={() => onDone(false)} className="ml-auto rounded-lg px-3 py-2 text-sm font-semibold text-muted hover:text-ink">{exam ? "I can't solve this yet" : "Skip for now"}</button>}
+        {(exam || (python === "failed" && !strict)) && <button onClick={() => onDone(false)} className="ml-auto rounded-lg px-3 py-2 text-sm font-semibold text-muted hover:text-ink">{exam ? "I can't solve this yet" : "Skip for now"}</button>}
       </div>
 
       {run && (
