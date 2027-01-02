@@ -9,7 +9,7 @@ import Visualizer from "@/components/Visualizer";
 import { fmt, matchesExpected } from "@/lib/format";
 import { finishProblem, type Reward } from "@/lib/learn/progress";
 import { play } from "@/lib/learn/sound";
-import { getProgress, setProgress, today } from "@/lib/learn/store";
+import { getProgress, setProgress, today, useProgress } from "@/lib/learn/store";
 import type { Difficulty } from "@/lib/guide";
 import type { TraceResult } from "@/lib/trace-types";
 import { usePython } from "@/lib/use-python";
@@ -56,6 +56,7 @@ export default function Workspace({ number, title, difficulty, description, ladd
   });
 
   const [reward, setReward] = useState<Reward | null>(null);
+  const progress = useProgress();
   const paramsKey = useRef("");
 
   // Load the saved draft after the first render (localStorage only exists in the browser).
@@ -247,6 +248,12 @@ export default function Workspace({ number, title, difficulty, description, ladd
               <b className="text-mark">Solved! +{reward.xp + reward.bonus} XP</b>
               <span className="text-muted">{reward.streak} day streak</span>
               <Link href="/" className="font-semibold underline underline-offset-2">Back to your path</Link>
+            </div>
+          )}
+          {!example && progress && !progress.solved[number] && (
+            <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-3 py-2 text-sm">
+              <span className="text-muted">This one cannot be checked here. Did it pass on LeetCode?</span>
+              <button onClick={countAsSolved} className="font-semibold underline underline-offset-2">Count it as solved</button>
             </div>
           )}
           {(!signedIn || save.state === "ok" || save.state === "error" || problem) && (

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AlgoAnim from "@/components/learn/AlgoAnim";
 import Bit, { BossBug } from "@/components/learn/Bit";
@@ -19,12 +20,14 @@ type Props = {
   onExit: (finished: boolean) => void;
   onRetry?: () => void;
   exitLabel?: string;
+  /** Where to go after beating a boss: the unit's LeetCode problems. */
+  solve?: string;
 };
 
 type BossWin = "first" | "rematch" | "replay";
 const CHEERS = ["Correct!", "Nice.", "Exactly.", "You got it.", "Clean.", "That's it."];
 
-export default function Player({ mode, title, items, hue, unit, lesson, bossName, bossHp = 8, onExit, onRetry, exitLabel = "Continue" }: Props) {
+export default function Player({ mode, title, items, hue, unit, lesson, bossName, bossHp = 8, onExit, onRetry, exitLabel = "Continue", solve }: Props) {
   const [queue, setQueue] = useState(items);
   const [at, setAt] = useState(0);
   const [draft, setDraft] = useState<Draft>(null);
@@ -111,7 +114,7 @@ export default function Player({ mode, title, items, hue, unit, lesson, bossName
 
   const cheer = useMemo(() => (combo >= 3 ? `${combo} in a row!` : CHEERS[at % CHEERS.length]), [combo, at]);
 
-  if (end) return <EndScreen {...end} mode={mode} marks={marks} best={best} points={points} title={title} bossName={bossName} hue={hue} onExit={() => onExit(true)} onRetry={onRetry} exitLabel={exitLabel} />;
+  if (end) return <EndScreen {...end} mode={mode} marks={marks} best={best} points={points} title={title} bossName={bossName} hue={hue} onExit={() => onExit(true)} onRetry={onRetry} exitLabel={exitLabel} solve={solve} />;
 
   if (!started) {
     return (
@@ -198,9 +201,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return <div className="fixed inset-0 z-40 flex flex-col overflow-y-auto bg-paper">{children}</div>;
 }
 
-function EndScreen({ reward, won, bossWin, mode, marks, best, points, title, bossName, hue, onExit, onRetry, exitLabel }: {
+function EndScreen({ reward, won, bossWin, mode, marks, best, points, title, bossName, hue, onExit, onRetry, exitLabel, solve }: {
   reward: Reward; won: boolean; bossWin: BossWin; mode: Mode; marks: { ok: boolean }[]; best: number; points: number; title: string; bossName?: string; hue: string;
-  onExit: () => void; onRetry?: () => void; exitLabel: string;
+  onExit: () => void; onRetry?: () => void; exitLabel: string; solve?: string;
 }) {
   const right = marks.filter((m) => m.ok).length;
   const perfect = marks.length > 0 && right === marks.length;
@@ -225,7 +228,8 @@ function EndScreen({ reward, won, bossWin, mode, marks, best, points, title, bos
         <Rewards reward={reward} />
         <div className="flex w-full flex-col gap-3">
           {!won && onRetry && <button autoFocus onClick={onRetry} className="chunk px-6 py-3.5 text-lg" style={{ "--c": hue } as React.CSSProperties}>Try again</button>}
-          <button autoFocus={won} onClick={onExit} className={`${!won && onRetry ? "chunk-ghost font-bold" : "chunk"} px-6 py-3.5 text-lg`}>{exitLabel}</button>
+          {won && solve && <Link href={solve} className="chunk px-6 py-3.5 text-lg" style={{ "--c": hue } as React.CSSProperties}>Solve a real LeetCode question</Link>}
+          <button autoFocus={won} onClick={onExit} className={`${(!won && onRetry) || (won && solve) ? "chunk-ghost font-bold" : "chunk"} px-6 py-3.5 text-lg`}>{exitLabel}</button>
         </div>
       </div>
     </Shell>

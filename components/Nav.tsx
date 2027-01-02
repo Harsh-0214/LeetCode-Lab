@@ -7,7 +7,7 @@ import { dayOf, dueIds, liveStreak } from "@/lib/learn/progress";
 import { today, useProgress } from "@/lib/learn/store";
 
 const LINKS = [
-  { href: "/", name: "Learn", also: ["/learn", "/placement"], d: "M4 19V6l8-3 8 3v13l-8-3-8 3zM12 3v13" },
+  { href: "/", name: "Learn", also: ["/learn", "/placement", "/topics"], d: "M4 19V6l8-3 8 3v13l-8-3-8 3zM12 3v13" },
   { href: "/review", name: "Review", also: [], d: "M5 12a7 7 0 1 1 2 5M5 20v-4h4" },
   { href: "/practice", name: "Problems", also: ["/problems", "/chapters"], d: "M8 7l-5 5 5 5M16 7l5 5-5 5" },
   { href: "/profile", name: "Profile", also: [], d: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20a7.500 7.500 0 0 1 15 0" },

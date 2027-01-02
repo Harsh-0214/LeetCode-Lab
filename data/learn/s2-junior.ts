@@ -1,5 +1,6 @@
 import type { Unit } from "../../lib/learn/types.ts";
 import { bug, build, fill, match, order, out, pick, teach } from "../../lib/learn/author.ts";
+import { moreBits, sortedGrid, arrays, countAndGroup, numbers, shell, sortalgo, strs } from "./topic-units.ts";
 
 export const junior: Unit[] = [
   {
@@ -32,8 +33,10 @@ export const junior: Unit[] = [
       ] },
     ],
   },
+  arrays,
+  strs,
   {
-    id: "hash", title: "Arrays and hashing", tagline: "Trade memory for speed", skill: "patterns", b: 2.0, boss: "The Brute Forcer", chapter: "hash",
+    id: "hash", title: "Hash maps and sets", tagline: "Trade memory for speed", skill: "patterns", b: 2.0, boss: "The Brute Forcer", chapter: "hash", problems: [217, 1, 242, 49, 347, 36, 128, 560],
     lessons: [
       { title: "Remember what you saw", items: [
         teach("Look for the partner you need", "For Two Sum, at each number ask: have I already seen `target - n`? A dictionary answers that in one step, so a single pass is enough.", { anim: "hash", code: `seen = {}\nfor i, n in enumerate(nums):\n    need = target - n\n    if need in seen:\n        return [seen[need], i]\n    seen[n] = i` }),
@@ -48,21 +51,13 @@ export const junior: Unit[] = [
         build("Any repeats?", "Return True if any number appears more than once.", "has_repeat", "def has_repeat(nums):\n    pass\n", [[[[1, 2, 3, 1]], true], [[[1, 2, 3]], false], [[[]], false]], "def has_repeat(nums):\n    seen = set()\n    for n in nums:\n        if n in seen:\n            return True\n        seen.add(n)\n    return False\n", ["This is a seen question, so use a set.", "Check first, then add."]),
         build("Same letters?", "Return True if b uses exactly the same letters as a, in any order.", "is_anagram", "def is_anagram(a, b):\n    pass\n", [[["listen", "silent"], true], [["aab", "abb"], false], [["a", "ab"], false]], "def is_anagram(a, b):\n    counts = {}\n    for c in a:\n        counts[c] = counts.get(c, 0) + 1\n    for c in b:\n        if counts.get(c, 0) == 0:\n            return False\n        counts[c] -= 1\n    return len(a) == len(b)\n", ["This is a how many question.", "Count the letters of a, then take away the letters of b."]),
       ] },
-      { title: "Prefix sums", items: [
-        teach("A running total answers range questions", "Keep the sum of everything so far. The sum of a chunk is one running total minus an earlier one, with no inner loop.", { code: `nums   = [2, 4, 1, 3]\nprefix = [0, 2, 6, 7, 10]\n# sum of nums[1:3] = prefix[3] - prefix[1] = 5` }),
-        out(`total = 0\nprefix = [0]\nfor n in [3, 1, 2]:\n    total += n\n    prefix.append(total)\nprint(prefix)`, "[0, 3, 4, 6]", "Each entry is the sum of everything before that position."),
-        pick("prefix = [0, 2, 6, 7, 10]. What is the sum of nums[2:4]?", ["4", "7", "10", "3"], "prefix[4] - prefix[2] is 10 - 6 = 4."),
-        bug("This counts chunks that add up to k. It misses chunks that start at index 0. Which line is wrong?", `def count(nums, k):\n    seen = {}\n    total = res = 0\n    for n in nums:\n        total += n\n        res += seen.get(total - k, 0)\n        seen[total] = seen.get(total, 0) + 1\n    return res`, 2, "It has to start as {0: 1}, meaning that an empty prefix with sum 0 was already seen."),
-        pick("Product of Array Except Self, without division. What is the idea?", ["Products from the left times products from the right", "Multiply everything, then subtract each number itself", "Sort the numbers first", "Use a heap"], "Each answer is everything before it times everything after it."),
-        match("Match the question to the tool.", [["Seen it before?", "set"], ["How many of each?", "Counter"], ["Where was it?", "dict to index"], ["Sum of a chunk?", "prefix sum"]], "Choose the structure before you write any code."),
-      ] },
+      countAndGroup,
       { title: "Build it", items: [
         build("Two Sum", "Return the positions of the two numbers that add up to `target`, smaller position first. There is exactly one answer.", "two_sum", "def two_sum(nums, target):\n    pass\n", [[[[2, 7, 11, 15], 9], [0, 1]], [[[3, 2, 4], 6], [1, 2]], [[[3, 3], 6], [0, 1]]], "def two_sum(nums, target):\n    seen = {}\n    for i, n in enumerate(nums):\n        if target - n in seen:\n            return [seen[target - n], i]\n        seen[n] = i\n", ["Which number would complete the current one?", "Store each number with its position in a dictionary.", "Check the dictionary first, then add the current number."]),
       ] },
       { title: "Harder builds", items: [
         build("Group the anagrams", "Put words with the same letters together. Return the groups sorted, with each group sorted too.", "groups", "def groups(words):\n    found = {}\n\n    return sorted(sorted(g) for g in found.values())\n", [[[["eat", "tea", "tan", "ate", "nat", "bat"]], [["ate", "eat", "tea"], ["bat"], ["nat", "tan"]]], [[[""]], [[""]]]], "def groups(words):\n    found = {}\n    for w in words:\n        found.setdefault(tuple(sorted(w)), []).append(w)\n    return sorted(sorted(g) for g in found.values())\n", ["What is the same for every word in a group?", "The sorted letters, as a tuple, make a good key."]),
         build("Chunks that add up to k", "Return how many contiguous chunks add up to exactly k. Numbers can be negative. Aim for O(n).", "chunks", "def chunks(nums, k):\n    pass\n", [[[[1, 1, 1], 2], 2], [[[1, 2, 3], 3], 2], [[[1, -1, 0], 0], 3]], "def chunks(nums, k):\n    seen = {0: 1}\n    total = res = 0\n    for n in nums:\n        total += n\n        res += seen.get(total - k, 0)\n        seen[total] = seen.get(total, 0) + 1\n    return res\n", ["Use a running total.", "How many earlier totals were exactly total - k?", "Start with {0: 1} for chunks that begin at the start."]),
-        build("Everything except me", "Return a list where each place holds the product of all the other numbers. Do not divide.", "products", "def products(nums):\n    pass\n", [[[[1, 2, 3, 4]], [24, 12, 8, 6]], [[[0, 2, 5]], [10, 0, 0]], [[[3, 3]], [3, 3]]], "def products(nums):\n    res = [1] * len(nums)\n    left = 1\n    for i in range(len(nums)):\n        res[i] = left\n        left *= nums[i]\n    right = 1\n    for i in range(len(nums) - 1, -1, -1):\n        res[i] *= right\n        right *= nums[i]\n    return res\n", ["Each answer is everything on the left times everything on the right.", "One pass from the left, and one from the right."]),
         build("Longest run of neighbours", "Return the length of the longest run of consecutive numbers, in any order in the list. [100, 4, 200, 1, 3, 2] gives 4. Aim for O(n).", "longest_run", "def longest_run(nums):\n    pass\n", [[[[100, 4, 200, 1, 3, 2]], 4], [[[]], 0], [[[1, 1, 2]], 2]], "def longest_run(nums):\n    s = set(nums)\n    best = 0\n    for n in s:\n        if n - 1 not in s:\n            end = n\n            while end + 1 in s:\n                end += 1\n            best = max(best, end - n + 1)\n    return best\n", ["Put everything in a set.", "Only start counting at a number whose left neighbour is missing."]),
       ] },
     ],
@@ -102,7 +97,7 @@ export const junior: Unit[] = [
     ],
   },
   {
-    id: "matrix", title: "Grids", tagline: "Rows, columns and the edges between", skill: "patterns", b: 2.3, boss: "The Off-Grid Glitch",
+    id: "matrix", title: "Matrix", tagline: "Rows, columns and the edges between", skill: "patterns", b: 2.3, boss: "The Off-Grid Glitch", chapter: "matrix",
     lessons: [
       { title: "Rows and columns", items: [
         teach("A grid is a list of lists", "`grid[r][c]` means row r, then column c. Rows go down and columns go right. This one habit prevents most grid bugs: always row first.", { code: `grid = [[1, 2, 3],\n        [4, 5, 6]]\nrows, cols = len(grid), len(grid[0])   # 2, 3\nprint(grid[1][2])                      # 6` }),
@@ -129,6 +124,7 @@ export const junior: Unit[] = [
         bug("This should make 3 rows of zeros. Which line causes trouble later?", `rows, cols = 3, 2\ngrid = [[0] * cols] * rows\ngrid[0][0] = 1\nprint(grid)`, 2, "All three rows are the same list, so one change shows up in each. Use [[0] * cols for _ in range(rows)]."),
         pick("In a grid, which cells share the same value of r + c?", ["Those on one diagonal from bottom left to top right", "Those in one row", "Those on one diagonal from top left to bottom right", "Those in one column"], "Go one up and one right: r falls by 1, c grows by 1, and the sum stays."),
       ] },
+      sortedGrid,
     ],
   },
   {
@@ -279,8 +275,9 @@ export const junior: Unit[] = [
       ] },
     ],
   },
+  sortalgo,
   {
-    id: "bits", title: "Maths and bits", tagline: "Think the way the machine counts", skill: "patterns", b: 2.7, boss: "The Overflow",
+    id: "bits", title: "Bit manipulation", tagline: "Think the way the machine counts", skill: "patterns", b: 2.7, boss: "The Overflow", chapter: "bits",
     lessons: [
       { title: "Counting in twos", items: [
         teach("Every number is a row of switches", "In binary each place is worth twice the one to its right: 8, 4, 2, 1. So 1011 is 8 + 2 + 1 = 11.", { code: `bin(11)          # '0b1011'\nint("1011", 2)   # 11` }),
@@ -309,8 +306,10 @@ export const junior: Unit[] = [
         build("Fast power", "Return x to the power n, where n is 0 or more. Use O(log n) steps and not **.", "power", "def power(x, n):\n    pass\n", [[[2, 10], 1024], [[3, 0], 1], [[5, 3], 125]], "def power(x, n):\n    res = 1\n    while n:\n        if n % 2:\n            res *= x\n        x *= x\n        n //= 2\n    return res\n", ["If n is odd, multiply the result by x once.", "Then square x and halve n."]),
         build("All primes below n", "Return every prime smaller than n. Cross out multiples instead of testing each number.", "primes", "def primes(n):\n    pass\n", [[[10], [2, 3, 5, 7]], [[2], []], [[3], [2]], [[0], []]], "def primes(n):\n    keep = [True] * n\n    out = []\n    for i in range(2, n):\n        if keep[i]:\n            out.append(i)\n            for j in range(i * i, n, i):\n                keep[j] = False\n    return out\n", ["Start with a list of True for every number.", "When you find a prime i, cross out i*i, i*i + i, and so on."]),
       ] },
+      moreBits,
     ],
   },
+  numbers,
   {
     id: "git", title: "Git and teamwork", tagline: "Work with other people without chaos", skill: "craft", b: 1.9, boss: "The Merge Conflict",
     lessons: [
@@ -346,6 +345,7 @@ export const junior: Unit[] = [
         pick("Which comment adds the most?", ["# The API returns cents, so divide by 100", "# divide by 100", "# this function gets the price of the product", "# TODO"], "Say why. The code already says what."),
         build("Refactor without breaking it", "This works for the first test but repeats itself and misses a case. Shipping is 5 for \"eu\", 9 for \"us\" and 15 for anywhere else. Above 100 it is always free.", "shipping", "def shipping(total, place):\n    if place == 'eu':\n        if total > 100:\n            return 0\n        return 5\n    if place == 'us':\n        return 9\n    return 15\n", [[[50, "eu"], 5], [[150, "us"], 0], [[150, "jp"], 0], [[100, "jp"], 15], [[20, "us"], 9]], "RATES = {'eu': 5, 'us': 9}\n\ndef shipping(total, place):\n    if total > 100:\n        return 0\n    return RATES.get(place, 15)\n", ["The free rule is the same for everyone, so check it once at the top.", "A dictionary can replace the chain of ifs."]),
       ] },
+      shell,
     ],
   },
   {

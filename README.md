@@ -2,12 +2,12 @@
 
 A step-by-step path from first syntax to senior interviews, in the style of a language app.
 
-**Learn** (the home page) is a path of 47 units that everyone starts at lesson 1 and walks in order, with
+**Learn** (the home page) is a path of 56 units that everyone starts at lesson 1 and walks in order, with
 nothing skipped. An optional 32-question test tells you your level, from Trainee to Staff. Each unit has
 short lessons, coding tasks that run real Python, and a boss at the end. A unit is mastered once you beat its boss, solve 3 of its LeetCode problems, and win a rematch a week
 later. Streaks, daily quests, badges and spaced review keep it going day by day.
 
-**Problems** (`/practice`) is a textbook for 14 LeetCode patterns (110 problems). Write a Python solution, run it, and step through it line by line
+**Problems** (`/practice`) is a textbook for 27 LeetCode topics (197 problems). Write a Python solution, run it, and step through it line by line
 with the variables drawn on screen. Sign in and one click saves the solution. For the owner that is a
 commit to the `LeetCodeSolutions` repo and a new row in its README table.
 
@@ -21,6 +21,8 @@ commit to the `LeetCodeSolutions` repo and a new row in its README table.
 ### Learning mode
 - `lib/learn/engine.ts` is the adaptive test: it picks the next question from your answers so far and estimates your level.
 - `data/learn/*` holds the questions and lessons. `lib/learn/curriculum.ts` orders them into units.
+- `lib/learn/topics.ts` maps every LeetCode topic to the units that teach it (`/topics`). `data/topics.ts` holds chapters 15 to 27
+  and their problems; `scripts/solutions.py` solves every example in it.
 - `lib/learn/progress.ts` is XP, streaks, quests, badges and review dates. Progress lives in the browser; `lib/learn/sync.ts`
   also saves it to the signed-in person's account (`app/api/progress/route.ts`).
 - `lib/account.ts` keeps accounts apart when several people share a browser.

@@ -1,4 +1,5 @@
 import raw from "@/data/guide.json";
+import { TOPIC_CHAPTERS } from "@/data/topics";
 
 export type Difficulty = "Easy" | "Medium" | "Hard";
 
@@ -29,7 +30,7 @@ export type Chapter = {
   problems: Problem[];
 };
 
-export const chapters = (raw as { chapters: Chapter[] }).chapters;
+export const chapters = [...(raw as { chapters: Chapter[] }).chapters, ...TOPIC_CHAPTERS];
 
 export type ProblemWithChapter = Problem & {
   chapterId: string;
@@ -61,7 +62,7 @@ export function repoPath(p: ProblemWithChapter) {
 }
 
 /** Direct link to the problem page on LeetCode, e.g. https://leetcode.com/problems/two-sum/ */
-export const leetcodeLink = (title: string) => `https://leetcode.com/problems/${slugify(title)}/`;
+export const leetcodeLink = (title: string) => `https://leetcode.com/problems/${slugify(title.replace(/['’()]/g, ""))}/`;
 
 const HUES = ["#ff7a85", "#ffa94d", "#ffd43b", "#8ce99a", "#5eead4", "#66d9e8", "#74c0fc", "#91a7ff", "#b197fc", "#e599f7", "#faa2c1", "#ffc078", "#c0eb75", "#96f2d7"];
 /** Accent color for a chapter (1-based). */

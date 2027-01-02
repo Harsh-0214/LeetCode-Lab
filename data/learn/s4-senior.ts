@@ -1,5 +1,6 @@
 import type { Unit } from "../../lib/learn/types.ts";
 import { bug, build, fill, match, order, out, pick, teach } from "../../lib/learn/author.ts";
+import { allPairs, graph2, masks, ranges, text } from "./topic-units.ts";
 
 export const senior: Unit[] = [
   {
@@ -147,8 +148,10 @@ def run(steps):
       ] },
     ],
   },
+  text,
+  ranges,
   {
-    id: "dp", title: "Dynamic programming", tagline: "Never solve the same thing twice", skill: "patterns", b: 4.0, boss: "The Overlapping Oracle", chapter: "dp",
+    id: "dp", title: "Dynamic programming", tagline: "Never solve the same thing twice", skill: "patterns", b: 4.0, boss: "The Overlapping Oracle", chapter: "dp", problems: [70, 198, 213, 5, 647, 91, 322, 300, 139, 152, 62],
     lessons: [
       { title: "Three questions", items: [
         teach("State, step, start", "1. What does dp[i] mean, in one sentence? 2. How do I get dp[i] from smaller ones? 3. What are the first values? Watch Climbing Stairs fill up.", { anim: "dp" }),
@@ -186,7 +189,7 @@ def run(steps):
     ],
   },
   {
-    id: "dp2", title: "Advanced DP", tagline: "Two dimensions and harder choices", skill: "patterns", b: 4.3, boss: "The Infinite Table",
+    id: "dp2", title: "Advanced DP", tagline: "Two dimensions and harder choices", skill: "patterns", b: 4.3, boss: "The Infinite Table", chapter: "dp", problems: [1143, 72, 416, 518, 494, 309, 312],
     lessons: [
       { title: "Two strings, one grid", items: [
         teach("Draw the grid by hand once", "Put one string on the side and the other on top. Add an empty row and column for the empty string. Each cell answers the question for two shorter strings.", { code: `       ""  a  c  e\n   ""   0  0  0  0\n   a    0  1  1  1\n   b    0  1  1  1\n   c    0  1  2  2` }),
@@ -219,8 +222,9 @@ def run(steps):
       ] },
     ],
   },
+  masks,
   {
-    id: "union", title: "Weighted graphs", tagline: "Cheapest roads and joined groups", skill: "patterns", b: 3.9, boss: "The Negative Edge",
+    id: "union", title: "Shortest paths and union-find", tagline: "Cheapest roads and joined groups", skill: "patterns", b: 3.9, boss: "The Negative Edge", chapter: "weighted", problems: [547, 743, 684, 1584, 787, 1631, 1334],
     lessons: [
       { title: "Dijkstra", items: [
         teach("BFS with a price tag", "When roads have different costs, fewest steps is not cheapest. Use a heap and always continue from the cheapest place reached so far. The first time a place leaves the heap, its cost is final.", { code: `heap, done = [(0, start)], {}\nwhile heap:\n    cost, node = heappop(heap)\n    if node in done:\n        continue\n    done[node] = cost\n    for nb, w in graph[node]:\n        heappush(heap, (cost + w, nb))` }),
@@ -247,8 +251,10 @@ def run(steps):
         build("Wire the village", "Houses are 0 to n - 1, and roads holds [a, b, cost]. Return the lowest cost to connect all houses, or -1.", "wire", "def wire(n, roads):\n    pass\n", [[[4, [[0, 1, 1], [1, 2, 2], [0, 2, 9], [2, 3, 3]]], 6], [[3, [[0, 1, 5]]], -1], [[1, []], 0]], "def wire(n, roads):\n    parent = list(range(n))\n    def find(x):\n        while parent[x] != x:\n            parent[x] = parent[parent[x]]\n            x = parent[x]\n        return x\n    total, joined = 0, 1\n    for a, b, cost in sorted(roads, key=lambda r: r[2]):\n        if find(a) != find(b):\n            parent[find(a)] = find(b)\n            total += cost\n            joined += 1\n    return total if joined == n else -1\n", ["Sort by cost.", "Take a road only if it joins two groups.", "You need exactly n - 1 roads in the end."]),
         build("Cheap flights, few stops", "flights holds [from, to, price]. Return the lowest price from a to b with at most k stops on the way, or -1.", "fly", "def fly(n, flights, a, b, k):\n    pass\n", [[[3, [[0, 1, 100], [1, 2, 100], [0, 2, 500]], 0, 2, 1], 200], [[3, [[0, 1, 100], [1, 2, 100], [0, 2, 500]], 0, 2, 0], 500], [[2, [], 0, 1, 3], -1]], "def fly(n, flights, a, b, k):\n    best = [float('inf')] * n\n    best[a] = 0\n    for _ in range(k + 1):\n        new = best[:]\n        for x, y, p in flights:\n            new[y] = min(new[y], best[x] + p)\n        best = new\n    return best[b] if best[b] < float('inf') else -1\n", ["k stops means at most k + 1 flights.", "Repeat k + 1 times: try to improve every city with one more flight.", "Use a copy, so one round adds only one flight."]),
       ] },
+      allPairs,
     ],
   },
+  graph2,
   {
     id: "conc", title: "Concurrency", tagline: "Two things at once, safely", skill: "design", b: 3.9, boss: "The Deadlock",
     lessons: [

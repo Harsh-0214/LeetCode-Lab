@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Workspace from "@/components/Workspace";
 import { EXAMPLES } from "@/data/examples";
 import { STATEMENTS, UNORDERED } from "@/data/statements";
+import { TOPIC_EXAMPLES, TOPIC_STATEMENTS } from "@/data/topics";
 import { allProblems, chapterById, leetcodeLink, problemByNumber, repoPath } from "@/lib/guide";
 import { getSession, isOwner } from "@/lib/session";
 import { readCode, solvedBy } from "@/lib/site-store";
@@ -30,7 +31,7 @@ export default async function ProblemPage({ params }: { params: Promise<{ n: str
       /* optional */
     }
   }
-  const st = STATEMENTS[p.number];
+  const st = STATEMENTS[p.number] ?? TOPIC_STATEMENTS[p.number];
   const ch = chapterById.get(p.chapterId)!;
   const at = ch.problems.findIndex((x) => x.number === p.number);
   const nextP = ch.problems[at + 1];
@@ -59,12 +60,12 @@ export default async function ProblemPage({ params }: { params: Promise<{ n: str
           {st.text.map((t) => (
             <p key={t} className="leading-relaxed">{t}</p>
           ))}
-          <div className="rounded-xl border border-line bg-panel2 p-4">
+          {st.output && <div className="rounded-xl border border-line bg-panel2 p-4">
             <p className="mb-1 text-sm font-semibold">Example</p>
             <p className="font-mono text-[13px]"><span className="text-muted">Input: </span>{st.input}</p>
             <p className="font-mono text-[13px]"><span className="text-muted">Output: </span>{st.output}</p>
             {st.note && <p className="mt-1 text-sm text-muted">{st.note}</p>}
-          </div>
+          </div>}
         </>
       ) : (
         <p className="leading-relaxed">{p.hint}</p>
@@ -91,9 +92,9 @@ export default async function ProblemPage({ params }: { params: Promise<{ n: str
       difficulty={p.difficulty}
       description={description}
       ladder={ladder}
-      expected={st?.output ?? null}
+      expected={st?.output || null}
       unordered={UNORDERED.has(p.number)}
-      example={EXAMPLES[p.number] ?? null}
+      example={EXAMPLES[p.number] ?? TOPIC_EXAMPLES[p.number] ?? null}
       signedIn={!!session}
       toRepo={owner}
       alreadySaved={alreadySaved}

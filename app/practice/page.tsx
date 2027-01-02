@@ -33,7 +33,7 @@ export default async function Practice() {
             Watch your code <span className="text-blue">think.</span>
           </h1>
           <p className="max-w-lg text-lg text-muted">
-            Learn the 14 patterns behind most interview questions. Write a solution, then replay it one line at a time with
+            Learn the {chapters.length} topics behind most interview questions. Write a solution, then replay it one line at a time with
             every variable drawn out. One click saves it{owner ? " to your GitHub" : ""}.
           </p>
           <div className="flex flex-wrap items-center gap-3">
@@ -79,7 +79,7 @@ export default async function Practice() {
       </section>
 
       <section aria-label="Chapters" className="flex flex-col gap-4">
-        <div><h2 className="font-display text-2xl font-bold">Chapters</h2><p className="text-sm text-muted">Chapters marked Core show up in most interviews. Do those first.</p></div>
+        <div><h2 className="font-display text-2xl font-bold">Chapters</h2><p className="text-sm text-muted">Chapters marked Core show up in most interviews. Do those first. <Link href="/topics" className="text-ink underline underline-offset-4">See every LeetCode topic</Link></p></div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {chapters.map((c) => {
             const done = c.problems.filter((p) => solved.has(p.number)).length;

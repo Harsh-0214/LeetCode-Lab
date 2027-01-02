@@ -1,5 +1,6 @@
 import type { Unit } from "../../lib/learn/types.ts";
 import { bug, build, fill, match, order, out, pick, teach } from "../../lib/learn/author.ts";
+import { recursionBuilds } from "./topic-units.ts";
 
 export const bootcamp: Unit[] = [
   {
@@ -271,7 +272,7 @@ export const bootcamp: Unit[] = [
     ],
   },
   {
-    id: "recur", title: "Recursion", tagline: "A function that calls itself", skill: "syntax", b: 2.0, boss: "The Stack Overflow",
+    id: "recur", title: "Recursion", tagline: "A function that calls itself", skill: "syntax", b: 2.0, boss: "The Stack Overflow", chapter: "recursion",
     lessons: [
       { title: "Smaller and smaller", items: [
         teach("Solve a smaller copy of the same problem", "A recursive function needs two things. A base case that stops, and a step that calls itself with something smaller.", { code: `def countdown(n):\n    if n == 0:          # base case\n        print("Go!")\n        return\n    print(n)\n    countdown(n - 1)    # smaller` }),
@@ -294,6 +295,7 @@ export const bootcamp: Unit[] = [
         pick("What are the two parts that every recursive function needs?", ["A case that stops, and a step to a smaller input", "A loop, and a counter that goes up each time", "Two calls to itself", "A list to store the result"], "Without the first it never ends. Without the second it never gets there."),
         fill("Add up a list with recursion.", `def total(nums):\n    if not nums:\n        return ___\n    return nums[0] + total(___)`, ["0", "nums[1:]"], ["nums", "nums[0]", "None"], "An empty list adds up to 0. Otherwise: the first number, plus the total of the others."),
       ] },
+      recursionBuilds,
     ],
   },
   {

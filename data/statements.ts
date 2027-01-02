@@ -90,4 +90,4 @@ export const STATEMENTS: Record<number, Statement> = {
 };
 
 /** Problems whose answer is a collection where the order does not matter. */
-export const UNORDERED = new Set([49, 15, 78, 46, 39, 90, 17, 131, 347]);
+export const UNORDERED = new Set([49, 15, 78, 46, 39, 90, 17, 131, 347, 187]);

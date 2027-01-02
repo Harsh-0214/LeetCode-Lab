@@ -8,9 +8,11 @@ import Bit from "@/components/learn/Bit";
 import { Bar, Flame, Ring } from "@/components/learn/bits";
 import { SECTIONS, UNITS } from "@/lib/learn/curriculum";
 import { LEVELS, beginnerResult } from "@/lib/learn/engine";
-import { masteredCount, masteryOf, problemsOf } from "@/lib/learn/mastery";
+import { masteredCount, masteryOf, openProblem, problemsOf } from "@/lib/learn/mastery";
 import { bossReady, currentUnit, dayOf, dueIds, finishTest, lessonKey, liveStreak, nextLesson, questsFor, rematchDay, rematches, unitStates, type Progress, type UnitState } from "@/lib/learn/progress";
 import { today, updateProgress, useProgress } from "@/lib/learn/store";
+import { TOPICS, topicsOf } from "@/lib/learn/topics";
+import { allProblems } from "@/lib/guide";
 import type { Section, Unit } from "@/lib/learn/types";
 
 export default function Home({ signedIn }: { signedIn: boolean }) {
@@ -67,8 +69,11 @@ function Path({ p }: { p: Progress }) {
   const fight = !!todo && !step3!.kept && (step3!.applied || !p.bosses[todo.id] || rematchDay(p, todo.id)! <= today());
   const goal = !todo ? { href: "/practice", text: "Go to the problems" }
     : fight ? { href: `/learn/${todo.id}/boss`, text: `Fight ${todo.boss}` }
-    : todo.chapter ? { href: `/chapters/${todo.chapter}`, text: `Solve ${todo.title} problems` }
+    : !step3!.applied && step3!.onLeetCode ? { href: `/problems/${openProblem(p, todo)}`, text: `Solve ${todo.title} problems` }
     : { href: `/learn/${todo.id}/${Math.min(nextLesson(p, todo.id) + 1, todo.lessons.length)}`, text: `Practise ${todo.title}` };
+  // The unit before this one, while its LeetCode questions are still waiting.
+  const last = cur && UNITS[cur.index - 1];
+  const owed = last && problemsOf(last).length ? masteryOf(p, last, states[last.id]) : undefined;
   const finished = Object.values(states).filter((s) => s === "done").length;
   return (
     <div className="mx-auto grid max-w-6xl gap-8 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -79,6 +84,7 @@ function Path({ p }: { p: Progress }) {
               <p className="text-sm font-semibold" style={{ color: cur.section.hue }}>Up next in {cur.title}</p>
               <h1 className="mt-1 text-balance text-3xl font-extrabold sm:text-4xl">{step < cur.lessons.length ? cur.lessons[step].title : `Boss: ${cur.boss}`}</h1>
               <Link href={`/learn/${cur.id}/${step < cur.lessons.length ? step + 1 : "boss"}`} className="chunk mt-5 inline-block px-8 py-3 text-lg" style={{ "--c": cur.section.hue } as React.CSSProperties}>{step < cur.lessons.length ? "Continue" : "Fight"}</Link>
+              {owed && !owed.applied && <p className="mt-4 text-sm text-muted">Still open from {last!.title}: <Link href={`/problems/${openProblem(p, last!)}`} className="font-semibold text-ink underline underline-offset-4">solve {owed.goal - owed.have} more on LeetCode</Link></p>}
             </div>
             <span className="hidden sm:block"><Bit mood="idle" size={120} /></span>
           </section>
@@ -97,7 +103,8 @@ function Path({ p }: { p: Progress }) {
           <Ring value={finished / UNITS.length} size={54} hue="var(--mark)"><span className="text-xs font-bold">{Math.round((finished / UNITS.length) * 100)}%</span></Ring>
           <span><span className="block text-sm text-muted">Level</span><b className="text-lg">{LEVELS[p.results.at(-1)!.level].name}</b><span className="block text-sm text-muted">{mastered} of {UNITS.length} units mastered</span></span>
         </Link>
-        <Link href="/practice" className="chunk-ghost p-4"><b className="block">All 110 problems</b><span className="text-sm text-muted">Skip the lessons and just solve</span></Link>
+        <Link href="/practice" className="chunk-ghost p-4"><b className="block">All {allProblems.length} problems</b><span className="text-sm text-muted">Skip the lessons and just solve</span></Link>
+        <Link href="/topics" className="chunk-ghost p-4"><b className="block">LeetCode topics</b><span className="text-sm text-muted">Where the path teaches each of the {TOPICS.length}</span></Link>
       </aside>
     </div>
   );
@@ -180,7 +187,6 @@ function Trail({ u, p, state, hue, now }: { u: Unit; p: Progress; state: UnitSta
   const next = nextLesson(p, u.id);
   const locked = state === "locked";
   const problems = problemsOf(u).sort((a, b) => Number(!!p.solved[a.number]) - Number(!!p.solved[b.number]));
-  const shown = problems.slice(0, 6);
   const m = masteryOf(p, u, state);
   const day = rematchDay(p, u.id);
   const ready = !!day && day <= today();
@@ -189,9 +195,10 @@ function Trail({ u, p, state, hue, now }: { u: Unit; p: Progress; state: UnitSta
     { ok: m.applied, text: m.onLeetCode ? `Solve ${m.goal} of the LeetCode problems below (${m.have}/${m.goal})` : `Finish every lesson (${m.have}/${m.goal})` },
     { ok: m.kept, text: m.kept || ready ? "Beat the boss again a week later" : day ? `Beat the boss again from ${new Date(day + "T12:00").toLocaleDateString("en", { month: "short", day: "numeric" })}` : "Beat the boss again a week after the first win" },
   ];
-  const nodes: { key: string; href: string; label: string; kind: "lesson" | "boss"; done: boolean; active: boolean; off: boolean }[] = [
+  const nodes: { key: string; href: string; label: string; kind: "lesson" | "boss" | "code"; done: boolean; active: boolean; off: boolean }[] = [
     ...u.lessons.map((l, i) => ({ key: l.title, href: `/learn/${u.id}/${i + 1}`, label: l.title, kind: "lesson" as const, done: !!p.lessons[lessonKey(u.id, i)], active: now && i === next, off: locked || (state === "open" && i > next) })),
     { key: "boss", href: `/learn/${u.id}/boss`, label: u.boss, kind: "boss", done: state === "done", active: now && next === u.lessons.length, off: !bossReady(p, u.id) },
+    ...(problems.length ? [{ key: "leetcode", href: `/problems/${openProblem(p, u)}`, label: `Solve ${m.goal} on LeetCode`, kind: "code" as const, done: m.applied, active: false, off: state !== "done" }] : []),
   ];
   return (
     <div className="px-4 pb-6 pt-2">
@@ -200,11 +207,11 @@ function Trail({ u, p, state, hue, now }: { u: Unit; p: Progress; state: UnitSta
           const face = (
             <span className={`relative grid place-items-center rounded-full font-bold ${n.kind === "boss" ? "size-[5.2rem] text-3xl" : "size-[4.4rem] text-2xl"} ${n.off ? "chunk-ghost text-muted" : n.done || n.active ? "chunk" : "chunk-ghost"}`} style={{ borderRadius: 999, ...(n.done || n.active ? { "--c": n.done ? hue : "var(--mark)" } : {}) } as React.CSSProperties}>
               {n.active && <span aria-hidden className="halo absolute inset-0 rounded-full border-4 border-mark" />}
-              <span aria-hidden>{n.kind === "boss" ? "⚔" : n.done ? "✓" : i + 1}</span>
+              <span aria-hidden>{n.kind === "boss" ? "⚔" : n.kind === "code" && !n.done ? "</>" : n.done ? "✓" : i + 1}</span>
             </span>
           );
           const text = (
-            <span className="mt-2.5 block max-w-40 text-center text-sm leading-tight"><b className={n.off ? "text-muted" : ""}>{n.label}</b><span className="block text-xs text-muted">{n.kind === "boss" ? (n.done ? (ready && !m.kept ? "Rematch ready" : "Beaten. Fight again?") : n.off ? "Finish the lessons first" : "Win to finish the unit") : n.done ? "Done. Play again?" : n.active ? "Start here" : ""}</span></span>
+            <span className="mt-2.5 block max-w-40 text-center text-sm leading-tight"><b className={n.off ? "text-muted" : ""}>{n.label}</b><span className="block text-xs text-muted">{n.kind === "code" ? (n.off ? "Opens after the boss" : `${m.have} of ${m.goal} solved`) : n.kind === "boss" ? (n.done ? (ready && !m.kept ? "Rematch ready" : "Beaten. Fight again?") : n.off ? "Finish the lessons first" : "Win to finish the unit") : n.done ? "Done. Play again?" : n.active ? "Start here" : ""}</span></span>
           );
           return (
             <li key={n.key} className="rise-in" style={{ "--i": i } as React.CSSProperties}>
@@ -221,11 +228,12 @@ function Trail({ u, p, state, hue, now }: { u: Unit; p: Progress; state: UnitSta
           <ol className="flex flex-col gap-1.5 text-sm">{steps.map((s, i) => <li key={i} className={`flex items-center gap-3 ${s.ok ? "" : "text-muted"}`}><span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold" style={s.ok ? { background: hue, color: "#0c0d12" } : { background: "var(--panel2)" }}>{s.ok ? "✓" : i + 1}</span>{s.text}{s.ok && <span className="sr-only">, done</span>}</li>)}</ol>
         </div>
       )}
-      {shown.length > 0 && (
+      {problems.length > 0 && (
         <div className="mt-2 border-t border-line pt-4">
-          <div className="mb-2 flex items-baseline justify-between"><h3 className="font-bold">Use it on LeetCode</h3><Link href={`/chapters/${u.chapter}`} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">Chapter and all {problems.length} problems</Link></div>
+          <div className="mb-2 flex items-baseline justify-between"><h3 className="font-bold">After this unit you can solve these</h3><Link href={`/chapters/${u.chapter}`} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">Short chapter to read</Link></div>
+          <ul aria-label="LeetCode topics" className="mb-3 flex flex-wrap gap-1.5">{topicsOf(u.id).map((x) => <li key={x.slug} className="rounded-full bg-panel2 px-2.5 py-1 text-xs text-muted">{x.name}</li>)}</ul>
           <ul className="grid gap-2 sm:grid-cols-2">
-            {shown.map((q) => <li key={q.number}><Link href={`/problems/${q.number}`} className="chunk-ghost flex h-full items-center justify-between gap-3 px-4 py-2.5 text-sm"><span>{p.solved[q.number] && <span className="text-ok">✓ </span>}{q.title}</span><span className={{ Easy: "text-ok", Medium: "text-mark", Hard: "text-bad" }[q.difficulty]}>{q.difficulty}</span></Link></li>)}
+            {problems.map((q) => <li key={q.number}><Link href={`/problems/${q.number}`} className="chunk-ghost flex h-full items-center justify-between gap-3 px-4 py-2.5 text-sm"><span>{p.solved[q.number] && <span className="text-ok">✓ </span>}{q.title}</span><span className={{ Easy: "text-ok", Medium: "text-mark", Hard: "text-bad" }[q.difficulty]}>{q.difficulty}</span></Link></li>)}
           </ul>
         </div>
       )}

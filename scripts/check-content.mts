@@ -1,8 +1,11 @@
 // Checks every learning question: answers are run in real Python, blanks are filled in, solutions must pass their tests.
 // Run: node --experimental-strip-types scripts/check-content.mts
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { BANK } from "../data/learn/bank.ts";
 import { UNITS, quickItems } from "../lib/learn/curriculum.ts";
+import { TOPIC_CHAPTERS, TOPIC_EXAMPLES, TOPIC_STATEMENTS } from "../data/topics.ts";
+import { TOPICS, topicsOf } from "../lib/learn/topics.ts";
 import { bossHp, bossItems } from "../lib/learn/session.ts";
 import type { Exercise } from "../lib/learn/types.ts";
 
@@ -30,6 +33,32 @@ for (const u of UNITS) {
   if (CODING.has(u.skill) && u.lessons.flatMap((l) => l.items).filter((x) => x.kind === "code").length < 2) problems.push(`${u.id} needs more coding tasks`);
   if (u.lessons[0].items[0].kind !== "teach") problems.push(`${u.id} asks before it explains`);
 }
+
+// LeetCode problems: no number twice, every unit points at real ones, and every example answer is right.
+const chapters: { id: string; problems: { number: number; title: string }[] }[] = [...JSON.parse(readFileSync("data/guide.json", "utf8")).chapters, ...TOPIC_CHAPTERS];
+const numbers = chapters.flatMap((c) => c.problems.map((p) => p.number));
+if (new Set(numbers).size !== numbers.length) problems.push("a LeetCode problem is listed twice");
+for (const u of UNITS) {
+  if (u.chapter && !chapters.some((c) => c.id === u.chapter)) problems.push(`${u.id} points at a missing chapter`);
+  for (const n of u.problems ?? []) if (!numbers.includes(n)) problems.push(`${u.id} points at problem ${n}, which is not on the site`);
+}
+const taught = new Set(UNITS.flatMap((u) => u.problems ?? chapters.find((c) => c.id === u.chapter)?.problems.map((p) => p.number) ?? []));
+for (const c of chapters) for (const p of c.problems) if (!taught.has(p.number)) problems.push(`no unit ends with ${p.number} ${p.title}`);
+for (const t of TOPICS) for (const id of t.units) if (!UNITS.some((u) => u.id === id)) problems.push(`topic ${t.name} points at a missing unit ${id}`);
+for (const u of UNITS) if (u.chapter && !topicsOf(u.id).length) problems.push(`${u.id} has LeetCode problems but no topic`);
+const ex = spawnSync("python3", ["-B", "-c", `
+import sys, json
+sys.path.insert(0, "scripts")
+from solutions import S
+bad = 0
+cases = json.load(sys.stdin)
+for n, args, want in cases:
+    got = json.loads(json.dumps(S[int(n)](*args)))
+    if got != want: bad = 1; print("BAD example", n, got, want)
+print(len(cases), "LeetCode examples solved")
+sys.exit(bad)`], { input: JSON.stringify(Object.entries(TOPIC_EXAMPLES).map(([n, args]) => [n, args, JSON.parse(TOPIC_STATEMENTS[n].output)])), encoding: "utf8" });
+console.log(ex.stdout + ex.stderr);
+if (ex.status !== 0) problems.push("a LeetCode example has a wrong answer");
 
 const PY = `
 import sys, json, ast, io, contextlib

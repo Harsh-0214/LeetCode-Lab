@@ -5,6 +5,7 @@ import { useState } from "react";
 import Bit from "@/components/learn/Bit";
 import Player, { Shell } from "@/components/learn/Player";
 import { unitById } from "@/lib/learn/curriculum";
+import { openProblem } from "@/lib/learn/mastery";
 import { bossReady, currentUnit, unitStates, type Progress } from "@/lib/learn/progress";
 import { bossHp, bossItems } from "@/lib/learn/session";
 import { useProgress } from "@/lib/learn/store";
@@ -45,6 +46,7 @@ function Ready({ unitId, step, p }: { unitId: string; step: number | "boss"; p: 
       items={items} hue={u.section.hue} unit={u.id} lesson={step === "boss" ? undefined : step} bossName={u.boss} bossHp={bossHp(u.id)}
       onExit={home}
       onRetry={step === "boss" ? () => { setItems(bossItems(unitId)); setRound(round + 1); } : undefined}
+      solve={step === "boss" && openProblem(p, u) ? `/problems/${openProblem(p, u)}` : undefined}
       exitLabel="Back to my path"
     />
   );

@@ -29,8 +29,10 @@ export type Unit = {
   b: number;
   boss: string;
   lessons: Lesson[];
-  /** chapter in data/guide.json with the matching LeetCode problems */
+  /** chapter (lib/guide.ts) with the matching LeetCode problems */
   chapter?: string;
+  /** Only these problems, when the unit covers part of the chapter or borrows from another one. */
+  problems?: number[];
   /** The last unit of a section: its boss asks about the whole section. */
   final?: boolean;
 };

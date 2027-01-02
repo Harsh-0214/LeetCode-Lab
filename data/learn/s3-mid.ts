@@ -1,5 +1,6 @@
 import type { Unit } from "../../lib/learn/types.ts";
 import { bug, build, fill, match, order, out, pick, teach } from "../../lib/learn/author.ts";
+import { dsdesign } from "./topic-units.ts";
 
 export const mid: Unit[] = [
   {
@@ -395,6 +396,7 @@ def run(one, two):
       ] },
     ],
   },
+  dsdesign,
   {
     id: "bt", title: "Backtracking", tagline: "Choose, explore, undo", skill: "patterns", b: 3.3, boss: "The Branching Hydra", chapter: "bt",
     lessons: [

@@ -8,10 +8,10 @@ judgement. The existing problem library stays, one click away.
 | Area | Plan |
 | --- | --- |
 | Home (`/`) | The learning path. New visitors are sent to the placement test first. |
-| Problems (`/practice`) | The old home page: 14 chapters, 110 problems, unchanged. |
+| Problems (`/practice`) | The old home page: 27 chapters, 197 problems (14 and 110 before section 5). |
 | Placement (`/placement`) | Adaptive test over 6 skills: Python syntax, Big-O, data structures, patterns, code craft, system design. |
 | Result | Score, grade, engineer level (Trainee, Intern, Junior, Mid, Senior, Staff), one rating per skill. |
-| Path | 5 sections, 47 units (29 in the first version, see section 4). Each unit: learn, practice, build (real code), boss. |
+| Path | 5 sections, 56 units (29 in the first version, see sections 4 and 5). Each unit: learn, practice, build (real code), boss. |
 | Exercises | Multiple choice, predict the output, fill the blank, put lines in order, match pairs, find the bug, write code. |
 | Game | XP, streak, daily goal, combo, quests, badges, boss fights, mascot, sound, confetti. |
 
@@ -61,7 +61,17 @@ than Python (the runner is Python only).
 8. **Nothing is skipped.** This replaces point 5 of section 2. Everyone starts at lesson 1 as if brand new and goes in
    order. Bosses open after all lessons of their unit, so nobody can jump ahead. The test is optional and only measures your level.
 
-## 5. Where things live
+## 5. LeetCode topics
+
+1. **Every unit ends in its own questions.** The boss is followed by a LeetCode step: after Arrays you solve array
+   questions, after Hash maps you solve hash map questions. So "Arrays and hashing" became two units.
+2. **Every topic has a home.** LeetCode sorts problems into 71 topics. `/topics` lists them in path order with the unit that
+   teaches each. New units: arrays, string problems, sorting algorithms, maths and geometry, data structure design,
+   string matching, range queries, bitmasks and games, advanced graphs.
+3. **Old numbers stay.** The new problem chapters are 15 to 27, so saved solutions keep their folders.
+4. **Checked.** Every example of a new problem is solved by a reference solution, and no problem on the site is without a unit.
+
+## 6. Where things live
 
 - `lib/learn/engine.ts` scoring and adaptive selection. `lib/learn/progress.ts` XP, streaks, review, merging. Both are plain functions.
 - `data/learn/*.ts` the questions. `data/learn/bank.ts` is the placement test.
